@@ -1,8 +1,8 @@
 # PS5 Athan — Project Reference and Development Handoff
 
-Document date: 4 December 2026  
-Status: planning reference; application not implemented or tested  
-Proposed project name: `ps5-athan`  
+Document date: 4 December 2026
+Status: planning reference; application not implemented or tested
+Proposed project name: `ps5-athan`
 Proposed output: `athan.elf`
 
 ## 1. Purpose and evidence labels
@@ -18,7 +18,7 @@ Evidence labels used throughout:
 - **PROPOSED:** recommended design or acceptance criterion awaiting implementation or design approval.
 - **UNVERIFIED:** requires source inspection, a build, or physical-console testing.
 
-No PS5 hardware was contacted, no ELF was compiled or deployed, and no WSL repository was created while preparing this reference. The current deliverable is this Markdown file in the Windows workspace.
+No PS5 hardware has been contacted and no ELF has been compiled or deployed in the documented work. The project folder and a `.git` directory now exist in the WSL workspace; application and toolchain implementation remain unverified.
 
 ## 2. Confirmed context and scope
 
@@ -35,14 +35,14 @@ No PS5 hardware was contacted, no ELF was compiled or deployed, and no WSL repos
 | Offline calculations, audio and persistence | PROPOSED | Features discussed in the earlier design; feasibility remains open |
 | City and prayer method | UNVERIFIED | Madrid and its coordinates were examples, not the user's location |
 
-Intended future repository:
+Current repository location:
 
 ```text
 /home/bilal/git/ps5-athan
 \\wsl.localhost\Ubuntu\home\bilal\git\ps5-athan
 ```
 
-The present workspace is `C:\Users\bilal\Documents\ChatGPT\MuslimPS5`. It is separate from that intended WSL repository. Creating this reference does not authorize implementation, publishing, or deployment. The earlier discussion proposed agreeing on the design before application implementation; preserve that checkpoint in the next development session.
+This document is already in the WSL project root. See [README.md](README.md) for the documentation map, [docs/STATUS.md](docs/STATUS.md) for current work, and [docs/DEVELOPMENT_LOG.md](docs/DEVELOPMENT_LOG.md) for dated changes. Documentation maintenance is authorized; full application implementation, console deployment and publishing remain separate decisions.
 
 ## 3. Product requirements and release boundaries
 
@@ -202,6 +202,7 @@ Reference validation should compare the same date, location, convention and roun
 - Proposed late grace window: 120 seconds. On first startup, do not replay earlier prayers; on a brief scheduling delay, deliver only if within the chosen grace policy. Expose and document the final policy.
 - After a long resume gap or forward clock jump, mark expired events missed. Do not play a backlog of Athans. A backward clock jump must not replay completed events.
 - Persist a bounded delivery ledger where storage permits. Write a claim before dispatch to favor avoiding duplicates after a crash; document that this can lose a reminder if a crash occurs between claim and delivery. Exactly-once external delivery cannot be guaranteed across crashes.
+- Proposed configuration-change policy: apply a validated snapshot at a scheduler boundary; invalidate queued events from the previous snapshot and regenerate pending events. Already claimed/delivered prayer identities remain suppressed. Newly past events become missed without catch-up after an edit. Disabling a prayer or its audio channel cancels its pending delivery and service-owned playback; location/method edits otherwise leave active playback running until completion or explicit stop. Resolve races through the single scheduler owner and test each case before release.
 - Track per-channel outcome so a failed audio attempt does not resend a successful notification. Restrict retries to bounded policies and never start overlapping Athans.
 - Mark missing/untrustworthy time as a visible scheduling fault. Do not infer the PS5 timezone from the developer computer or browser automatically.
 
@@ -251,8 +252,13 @@ Screens: initial setup; dashboard; location/timezone and calculation settings; d
 | `POST /api/v1/test/notification` | Rate-limited explicit test |
 | `POST /api/v1/test/audio` | Short bounded test with app gain |
 | `POST /api/v1/audio/stop` | Cancel service-owned playback |
+| `POST /api/v1/service/stop` | Proposed authenticated, explicit shutdown; acknowledge before closing connections and releasing ownership |
+
+Before repeated console launches, validate a controlled service-stop mechanism. The proposed endpoint above is one candidate; choose a supported alternative if it cannot be implemented reliably. Audio stop alone does not stop the scheduler.
 
 Use appropriate validation, authorization, conflict and busy responses. Do not implement shell commands, arbitrary file paths, payload uploads or remote executable loading through this API.
+
+Proposed pairing flow for review: while unpaired, scheduling and all configuration/test mutations remain disabled. If C04 validates a private-enough on-console notification channel, display a short-lived, randomly generated pairing code there; accept it through a bounded, rate-limited pairing endpoint and exchange it for a high-entropy session credential. Require an explicit local action to reopen pairing, expire codes and sessions, and never expose the code in public status or logs. Validate the random source and notification visibility before selecting this flow. If no suitable local channel is available, keep mutations closed and decide a developer-assisted credential provisioning method before enabling the API. This is a candidate design, not a validated security property; ordinary HTTP retains the trusted-LAN limitation.
 
 Local-network access still needs protection. Establish an initial pairing secret through a validated console/local channel; the exact bootstrap method is an open design item. Require authentication for sensitive reads and mutations, validate Origin/Host against the configured service, reject cross-origin mutations, avoid permissive CORS, and use bounded timeouts and rate limits. Ordinary HTTP does not encrypt credentials; document its trusted-LAN limitation or add a separately validated secure transport. Do not expose the port through a router or enable UPnP. Avoid logging tokens or full request bodies.
 
@@ -268,17 +274,9 @@ For notifications test English, Arabic, diacritics, mixed Latin/Arabic text, lon
 
 ## 10. WSL setup and reproducible builds
 
-These are future-session instructions, not commands already executed. Verify the Ubuntu distribution name and existing contents before creating or moving anything. The user must approve the design before application implementation begins.
+The project directory and a `.git` directory already exist at the location in section 2. Do not recreate or move the repository. Ubuntu/toolchain versions, SDK availability and build readiness have not yet been verified. The user must approve the application design before full implementation begins.
 
-Once authorized, a minimal repository setup in Ubuntu is:
-
-```bash
-mkdir -p /home/bilal/git/ps5-athan
-cd /home/bilal/git/ps5-athan
-git init
-```
-
-Copy this document into the directory; do not assume Windows changes are already present in WSL. Keep SDK source/build directories separate from application source.
+Keep SDK source/build directories separate from application source.
 
 Before installation:
 
@@ -305,8 +303,10 @@ These targets do not exist yet. CI should test host logic and perform the cross-
 
 | Milestone | Work | Exit criterion |
 |---|---|---|
-| M0 — design and feasibility | Confirm scope; identify installed versions; inspect pinned upstream sources; run isolated C01–C12 probes as applicable | Evidence-backed capability matrix; audio/process decision recorded; design approved before full implementation |
-| M1 — repository and toolchain | Repository, conventions, host harness, pinned SDK and minimal ELF | Repeatable clean build; source and artifact identity recorded |
+| M0a — toolchain bootstrap | Inventory environment; inspect and pin SDK; build minimal ELF | Repeatable minimal build with source, SDK and artifact identity recorded |
+| M0b — first feasibility gate | Run the four experiments in [FIRST_MILESTONE.md](docs/FIRST_MILESTONE.md), using C01/C02/C04/C06/C12 | Recorded process, notification and audio results; architecture decision ready for review |
+| M0c — remaining feasibility and design | Run remaining relevant C03–C12 probes; settle lifecycle, pairing and configuration policies | Evidence-backed capability matrix and approved application design before full implementation |
+| M1 — application foundation | Host harness, application build targets and pinned dependencies using M0a toolchain | Repeatable host/application builds; source and artifact identity recorded |
 | M2 — service lifecycle | Ownership, timers, bounded logs, clean stop and capability reporting | Long-running probe survives tested game transitions; repeat launches controlled |
 | M3 — delivery | Native notifications, Arabic experiment, cancellable audio | Independent tests pass in supported background context, or limitations trigger scope decision |
 | M4 — prayer/time core | Calculation profiles, timezone conversion, offsets and fixtures | Agreed reference comparisons pass, including DST and high-latitude cases |
@@ -316,7 +316,7 @@ These targets do not exist yet. CI should test host logic and perform the cross-
 | M8 — documentation and release candidate | Recovery instructions, licenses, checksums and known issues | User reviews concrete release contents; publishing remains a separate authorized action |
 | M9 — future adhkar | Reviewed content catalog and reusable rules | Reminder rules pass quiet-hour, duplication, localization and attribution checks |
 
-No calendar estimates are committed. Replan after M0; background audio and process lifetime are the largest feasibility dependencies.
+No calendar estimates are committed. Replan after M0b; background audio and process lifetime are the largest feasibility dependencies.
 
 ## 12. Testing strategy and release acceptance
 
@@ -397,47 +397,11 @@ Content records should include stable ID, Arabic text, optional transliteration/
 
 Maintain decision records with context, chosen option, rejected alternatives, evidence and consequences. Do not convert an assumption into a fact merely because it appears repeatedly in documentation.
 
-## 16. Codex handoff
+## 16. Project continuity
 
-Place this file at the intended repository root when development begins. Add an actual `AGENTS.md` only as part of the authorized repository setup. Suggested conventions:
+[AGENTS.md](AGENTS.md) contains the operative instructions for future development sessions. Start at [README.md](README.md), then read [docs/STATUS.md](docs/STATUS.md), relevant decisions, and recent entries in [docs/DEVELOPMENT_LOG.md](docs/DEVELOPMENT_LOG.md). This specification defines intended behavior; it is not a completion report.
 
-- Keep hardware-specific code behind adapters; make portable logic testable on the host.
-- Read existing repository instructions and inspect the working tree before changing files.
-- Maintain evidence labels and the exact-stack compatibility matrix.
-- Do not invent SDK functions, ABI structures, offsets, build flags or console paths. Inspect the pinned source and samples.
-- Implement a milestone at a time; update documentation when observed behavior changes.
-- Use bounded resources and explicit errors; do not claim console tests from a host-only test run.
-- Keep secrets, recordings without redistribution rights and personal settings out of Git.
-- Do not push, publish a release or deploy to the console without authorization for that action.
-- Preserve the design approval checkpoint before full application implementation. Documentation preparation alone does not approve the application design.
-
-Copyable starting prompt for the next local session:
-
-```text
-Read PROJECT_SPEC.md and any existing AGENTS.md before changing files.
-We are planning ps5-athan: a lightweight background ELF with a local web UI.
-User-reported setup: PS5 13.60, kstuff, elfldr on port 9021, Ubuntu on WSL.
-Intended repository: /home/bilal/git/ps5-athan. Future feature: adhkar notifications.
-
-First inspect the local environment and repository without overwriting existing work.
-Separate user reports, upstream evidence, proposals and physical-console results.
-Review current upstream SDK/loader sources and propose exact versions to pin.
-Prepare the M0 compatibility probes and a concrete architecture for review.
-Do not begin full application implementation until the design is approved.
-Do not claim background audio, Arabic rendering, rest-mode survival or 13.60
-compatibility without evidence from the exact console stack.
-Do not deploy, push or publish unless separately authorized.
-Report findings, remaining gates and the next concrete decision.
-```
-
-### First-session completion checklist
-
-- [ ] Confirm intended WSL folder and inspect existing contents.
-- [ ] Read local project instructions and preserve unrelated work.
-- [ ] Inventory exact console/toolchain versions without assuming compatibility.
-- [ ] Choose candidate pinned SDK and define minimal feasibility probes.
-- [ ] Record design decisions and evidence gaps.
-- [ ] Present the proposed design for approval before full implementation.
+The immediate next milestone is [docs/FIRST_MILESTONE.md](docs/FIRST_MILESTONE.md). Record environment checks and probe evidence as they are performed. Keep observed capabilities separate from proposed behavior, and update the status and development log whenever substantive project work is completed.
 
 ## 17. Sources and provenance
 
