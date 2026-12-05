@@ -279,3 +279,31 @@ Trial 2 at 12:28:45 Europe/London. Sent Athan single 3 once after the user confi
 The user requested a checkpoint on the existing experimental branch in the private GitHub repository. GitHub confirmed private visibility and main as the default branch. Reviewed the feasibility source, scripts, tests and evidence for publication, and generalized machine-specific checkout paths in README.md, PROJECT_SPEC.md and docs/DEVELOPMENT_WORKFLOW.md. The initial WSL search fell back to grep because ripgrep was unavailable there. The checkpoint contains source and text evidence. Local runtime settings, raw captures and binaries are ignored. Next prepare the scheduled-reminder design for review.
 
 All 46 host tests passed. Reviewed the staged file list and screened the staged content for private addresses and credential patterns. Git confirmed the console settings and generated ELF are ignored. The staged whitespace check passed.
+
+## 2026-12-05 — One-shot scheduled reminder design
+
+The user requested the scheduled-reminder design after two successful baseline toast trials. Added docs/decisions/SCHEDULED_TOAST_PROBE.md and linked it from PROJECT_SPEC.md, docs/DECISIONS.md and docs/STATUS.md. The proposal sets a 60-second delay, a five-second delivery window, and a cancellation boundary before the send is claimed. Recorded separate home, gameplay and cancellation acceptance checks. Reviewed the immediate toast and heartbeat evidence. Design only. Clock, signal and diagnostic persistence behavior remain to be verified. Next review the design, then verify those mechanisms against the pinned SDK before building.
+
+After approval, implemented the bounded reminder in probes/toast/scheduled.c, extracted the shared toast builder into probes/common/toast.h, and updated tools/build-toast.sh and tools/send-probe.py. Checked pinned SDK headers and samples. The initial link failed on dprintf. Switched to fdopen and fprintf, then built the scheduled and baseline ELF variants successfully. The scheduled ELF SHA-256 is 25c2e234d320f6c51e5dc80b07cb844fd5848d381784d155005f3612a3b4a583. All 46 existing host tests and eight focused fake-clock cases passed. Actual console logging, timing and signal behavior remain unverified. No console send, commit or push. Next authorize this artifact and verify the home-screen control and readback.
+
+## 2026-12-05 — Scheduled toast home-screen control
+
+Sent the unchanged scheduled ELF once while the user was on the home screen. The sender disconnected after the ARMED reply. The user confirmed one popup and one blip. The probe log read back successfully and reported an attempted send at 60.000112099 seconds with API return code 0. The read-only observer found PID 286 absent at 12:41:29. Added the compatibility record and updated status. Exact exit status, gameplay and cancellation remain unverified. Next coordinate one gameplay trial with the same build. No commit or push.
+
+## 2026-12-05 — Scheduled toast during active gameplay
+
+Sent the unchanged ELF after the user confirmed active Lies of P gameplay. The user confirmed one popup and one audible blip. The probe log reported a send at 60.000077379 seconds with API return code 0 and the read-only observer confirmed PID 312 absent. Updated the compatibility record and status. The countdown began during play, so the home-to-game transition remains untested. Next verify how to cancel only the armed run. No commit or push.
+
+## 2026-12-05 — Scheduled toast cancellation
+
+Replaced the signal in probes/toast/scheduled.c with a file scoped to the armed run, avoiding a PID reuse race. Updated the design and compatibility records. The pinned SDK build, 46 host tests and eight timing cases passed. The user authorized one send and cancellation. Prospero Manager accepted the marker and readback reported cancellation after 6.000683260 seconds. The observer found PID 314 absent. The user confirmed no popup or blip through the original deadline and grace window. Positive scheduled delivery with this cancellation build remains untested on hardware. No commit or push.
+
+## 2026-12-05 — Home-to-game transition
+
+Sent the same cancellation-capable build once from the home screen. The user launched Lies of P and confirmed one popup and blip in active play. The log recorded the send at 60.000154678 seconds with API return code 0. The read-only observer found PID 316 absent. Updated the compatibility record and status. This completes the planned one-shot checks on this stack. The result does not establish scheduling across restart or rest mode. Next prepare the configurable scheduling design. No commit or push.
+
+## 2026-12-05 — One-shot milestone checkpoint
+
+The user requested a commit and push on the private experimental branch. Preserved the existing fake-clock checks in the host suite so the checkpoint can reproduce them. Reviewed the staged source and evidence for private settings, addresses, credentials and generated artifacts. Next design configurable reminder scheduling and restart behavior.
+
+All 47 host tests passed, including the eight scheduled-toast timing cases in one test. The staged whitespace and privacy checks passed.

@@ -81,3 +81,5 @@ This supports further app-context audio research, not a production helper design
 Accepted by the user on 2026-12-05. Use an audible system toast as the initial reminder if it passes the gameplay test. Defer custom audio and the dedicated title path. A visible toast or successful API return alone is insufficient evidence of sound.
 
 On 2026-12-05 the baseline toast passed two separate active gameplay trials in Lies of P. Use this format for the scheduled-reminder design. See [single-toast results](compatibility/ELF_TOAST_GAMEPLAY_01.md#single-toast-repeatability).
+
+The [one-shot scheduled toast probe](decisions/SCHEDULED_TOAST_PROBE.md) was approved for local implementation. Its delay, grace window and cancellation boundary are probe parameters. Console validation remains open.

@@ -425,4 +425,4 @@ App-context feasibility update: user-authorized local preparation produced a [na
 
 Native app hardware result: [test 01](docs/compatibility/NATIVE_AUDIO_APP_TEST_01.md) records collision-checked staging/automatic registration and user-observed audible tone plus normal closure/responsiveness. This advances foreground audio feasibility only. Game coexistence must be tested with timing/audio decoupled from rendering before any production helper architecture decision.
 
-Initial reminder scope (2026-12-05). The user accepts a system notification blip for the initial ELF version. Custom Athan recordings and the dedicated audio app are deferred. Audible toast delivery during gameplay is the next acceptance check.
+Initial reminder scope (2026-12-05). The user accepts a system notification blip for the initial ELF version. Custom Athan recordings and the dedicated audio app are deferred. The baseline toast produced a popup and audible blip in two separate Lies of P sessions. The next acceptance check is [one-shot scheduled delivery after a background wait](docs/decisions/SCHEDULED_TOAST_PROBE.md).
