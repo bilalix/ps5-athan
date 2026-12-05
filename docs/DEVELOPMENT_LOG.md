@@ -307,3 +307,35 @@ Sent the same cancellation-capable build once from the home screen. The user lau
 The user requested a commit and push on the private experimental branch. Preserved the existing fake-clock checks in the host suite so the checkpoint can reproduce them. Reviewed the staged source and evidence for private settings, addresses, credentials and generated artifacts. Next design configurable reminder scheduling and restart behavior.
 
 All 47 host tests passed, including the eight scheduled-toast timing cases in one test. The staged whitespace and privacy checks passed.
+
+## 2026-12-05 — Manual prayer settings design
+
+The user asked to start the local HTTP settings page for prayer times. Added docs/decisions/MANUAL_PRAYER_SETTINGS.md and linked it from the spec, status and decision log. Reviewed the existing web and scheduler proposals. The design covers the five daily rows, save behavior, missed alerts and repeat prevention. Proposed loopback for the first host prototype and explicit policies for multiple overdue alerts and daylight-saving transitions. No service code was written or run. Next review the design and build the local prototype.
+
+## 2026-12-05 — Local prayer settings prototype
+
+The user approved local development and requested a Test notification button. Added tools/prayer-preview.py, tools/prayer-preview.html and tests/test_prayer_preview.py. The preview keeps manual times and the reminder record in ignored local storage. Test delivery is simulated and separate from scheduled delivery. All 53 host tests passed, including HTTP validation, restart and time conversion checks. An initial Windows-side connection check failed. WSL loopback and the notification test endpoint responded on subsequent checks. Windows Python needed the existing Ubuntu timezone data to run the preview. No PS5 deployment, commit or push. Next review the page on the development computer before console HTTP and pairing work.
+
+## 2026-12-05 — PS5 HTTP notification preview
+
+The user asked to try the notification button on the console. Added probes/toast/http-preview.c, a build mode and a sender startup response. The first build needed the SDK IPv4 structure header. The subsequent build passed, and the host smoke test checked page load, origin and code checks, one accepted request and process exit. All 53 host tests passed. The test page does not save prayer settings. Next run the console preview once and verify the TV code and toast.
+
+The first console send timed out waiting for startup and the expected port did not respond. The user confirmed the console was responsive. Removed the extra runtime library and verified that the second authorized send reached the listener setup. It reported a grouped startup error. The third authorized revision added precise errors and fell back to port 18080 when 8080 was occupied. The page returned HTTP 200. The user confirmed the browser showed Sent and the PS5 displayed a popup and played a blip. Early observer checks found the process present; the follow-up at 13:13:26 found it absent. Updated the compatibility record and status. Next work on persistent settings and pairing. No commit or push.
+
+## 2026-12-05 — Audio probe removal and Media tile design
+
+The user approved investigating a Media tile and requested removal of the earlier Athan Audio Probe. Matched PPSA97941 to the known unmounted source and exact four-file inventory. ShadowMount's title-scoped delete job completed. The first installed list still contained the title, so requested a separate exact-ID uninstall. The final checks found both source and registration absent. Recorded the removal in docs/compatibility/NATIVE_AUDIO_APP_TEST_01.md and added docs/decisions/MEDIA_LAUNCHER.md, linked from the spec, status and decision log. The launcher handoff is still untested. Next verify a supported launch mechanism and build a bounded local launcher probe. No commit or push.
+
+## 2026-12-05 — Media tile launcher build
+
+Added probes/toast/media-launcher.cpp and tools/build-media-launcher.sh. Used the pinned template's loopback-loader example and bundled the existing HTTP test as a fixed-port service. The native package validated five files, including byte-for-byte service ELF identity, and contains no private console address. Provisional title ID PPSA97942. Launcher SHA-256 8204ede19a9d4f60db4f07c33bc048fea32c72d7f90afece47b642fab070a4c7. Bundled service SHA-256 a909b9ad2ef0553d4121991dec15e62d062c51dac5ab1eca466e0b1c39a4eb30. All 53 host tests passed. Next collision-check and, if authorized, stage the exact title and test the handoff on the console.
+
+After installation approval, the first staging invocation stopped before console contact because it referenced the wrong local manifest name. Corrected it, passed collision checks, and verified five uploaded files. The first registration check returned 404 during discovery. The user launched the tile and confirmed the service ready screen and code. Read-only checks confirmed registration and an HTTP 200 test page. The user switched into Demon's Souls and confirmed the popup and blip during gameplay. A later page check received connection refused. Recorded details in docs/compatibility/MEDIA_LAUNCHER_01.md. Service exit status and reopening behavior remain unverified. No commit or push.
+
+## 2026-12-05 — Media tile service discovery
+
+Added a loopback-only status response to probes/toast/http-preview.c and discovery before launch in probes/toast/media-launcher.cpp. The local smoke test returned the same PID twice and rejected a second bind. Package validation and all 53 host tests passed. Backed up and updated only the two approved executable files in PPSA97942 and verified both by hash. The user confirmed the same PID after closing and reopening, and that the original code triggered a popup and blip. A follow-up GET confirmed the one-shot listener was no longer accepting connections. Next design persistent storage and reusable pairing. No commit or push.
+
+## 2026-12-05 — Web preview and Media launcher checkpoint
+
+The user requested a checkpoint on the private experimental branch. Included the local prayer settings preview, console notification test, Media launcher and service discovery, and the compatibility records for those tests and the old probe removal. Verified private repository visibility and reran all 53 host tests successfully. Reviewed the staged index and diff for private addresses, credentials, local settings, raw records and binaries. Next design persistent prayer settings and reusable browser pairing.

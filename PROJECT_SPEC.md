@@ -239,6 +239,10 @@ Keep pairing credentials out of configuration exports and status responses. On f
 
 ## 8. Web interface and API
 
+The [manual prayer settings design](docs/decisions/MANUAL_PRAYER_SETTINGS.md) proposes the first web milestone. It covers daily times, per-prayer toggles, an explicit timezone and the next reminder. The broader screens and endpoints below describe the longer-term design.
+
+The proposed [PS5 Athan Media tile](docs/decisions/MEDIA_LAUNCHER.md) gives the user a console entry point and the settings address. A launcher-to-service test will verify reminders can continue when the user leaves Media.
+
 Proposed address: `http://<PS5-IP>:8080`; 8080 is an application default to validate, while 9021 remains the existing loader port. Embed HTML/CSS/JavaScript and fonts needed for offline use. A responsive phone layout should support Arabic text with appropriate direction and shaping in the browser.
 
 Screens: initial setup; dashboard; location/timezone and calculation settings; delivery/audio controls; diagnostics; later adhkar rules. Show unavailable capabilities explicitly. Show both timezone name and current offset; use a date on next-day prayers. A failed module should not make the entire dashboard appear healthy.

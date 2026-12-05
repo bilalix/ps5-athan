@@ -18,7 +18,13 @@ case "${1:-}" in
         NAME=toast-scheduled
         SOURCE="$ROOT/probes/toast/scheduled.c"
         ;;
-    *) printf 'Usage: %s [1|2|3|scheduled]\n' "$0" >&2; exit 2 ;;
+    http-preview|media-service)
+        NAME="toast-$1"
+        SOURCE="$ROOT/probes/toast/http-preview.c"
+        FLAGS+=(-D__BSD_VISIBLE=1 -DATHAN_PS5)
+        if [[ $1 == media-service ]]; then FLAGS+=(-DATHAN_HTTP_PORT=18080); fi
+        ;;
+    *) printf 'Usage: %s [1|2|3|scheduled|http-preview|media-service]\n' "$0" >&2; exit 2 ;;
 esac
 OUT="$ROOT/build/probes/$NAME"
 mkdir -p "$OUT"

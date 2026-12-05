@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prayer reminders</title>
+<style>
+  :root { color-scheme: light; font-family: system-ui, sans-serif; color: #18312b; background: #f3f5f0; }
+  body { margin: 0; }
+  main { max-width: 34rem; margin: 6vh auto; padding: 1.25rem; }
+  h1 { font-size: clamp(2rem, 7vw, 3rem); letter-spacing: -.05em; margin: 0 0 .25rem; }
+  p { margin: .4rem 0 1.2rem; }
+  .panel { background: #fff; border: 1px solid #dce6dd; border-radius: 1rem; padding: 1rem; }
+  .next { background: #e3f0e6; padding: .85rem; border-radius: .65rem; }
+  .next strong { display: block; margin-bottom: .2rem; }
+  .row { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: .65rem; padding: .6rem 0; border-bottom: 1px solid #e1e8e2; }
+  input, button { font: inherit; }
+  input[type="time"], input[type="text"] { min-height: 2.5rem; padding: 0 .4rem; border: 1px solid #83988a; border-radius: .4rem; color: inherit; }
+  #timezone { display: block; width: min(100%, 20rem); box-sizing: border-box; margin: .35rem 0 1rem; }
+  .actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1rem; }
+  button { min-height: 2.65rem; border: 1px solid #245743; border-radius: .45rem; padding: .45rem .85rem; cursor: pointer; }
+  button[type="submit"] { background: #245743; color: white; }
+  button[type="button"] { background: white; color: #245743; }
+  button:disabled { opacity: .5; cursor: default; }
+  #feedback { min-height: 1.4rem; margin: .75rem 0 0; }
+  #preview { display: block; margin-top: .7rem; color: #405a4e; }
+</style>
+<main>
+  <h1>Prayer reminders</h1>
+  <p>Development preview. Notifications are simulated on this computer.</p>
+  <p class="next"><strong>Next reminder</strong><span id="next">Loading…</span></p>
+  <form class="panel">
+    <label for="timezone">Timezone</label>
+    <input id="timezone" type="text" placeholder="Europe/London" list="zones" required>
+    <datalist id="zones"></datalist>
+    <div id="rows"></div>
+    <div class="actions">
+      <button type="submit" disabled>Save</button>
+      <button type="button" id="test">Test notification</button>
+    </div>
+    <p id="feedback" role="status"></p>
+    <output id="preview" aria-live="polite"></output>
+  </form>
+</main>
+<script>
+  const form = document.querySelector('form');
+  const timezone = document.querySelector('#timezone');
+  const next = document.querySelector('#next');
+  const feedback = document.querySelector('#feedback');
+  const preview = document.querySelector('#preview');
+  const save = form.querySelector('[type=submit]');
+  const names = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+  let revision;
+  let lastDelivery;
+
+  for (const name of names) {
+    const id = name.toLowerCase();
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.innerHTML = `<label for="${id}-time">${name}</label>
+      <input type="time" id="${id}-time" aria-label="${name} time">
+      <label><input type="checkbox" id="${id}-enabled" aria-label="Enable ${name}"> On</label>`;
+    document.querySelector('#rows').append(row);
+  }
+  for (const zone of Intl.supportedValuesOf?.('timeZone') ?? []) {
+    document.querySelector('#zones').append(new Option(zone, zone));
+  }
+
+  async function request(path, options) {
+    const response = await fetch('/api/v1/' + path, options);
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error);
+    return data;
+  }
+
+  function show(config) {
+    revision = config.revision;
+    timezone.value = config.timezone;
+    for (const [id, prayer] of Object.entries(config.prayers)) {
+      document.getElementById(id + '-time').value = prayer.time;
+      document.getElementById(id + '-enabled').checked = prayer.enabled;
+    }
+    next.textContent = config.next ?? 'No reminder scheduled';
+    save.disabled = false;
+  }
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    save.disabled = true;
+    const prayers = Object.fromEntries(names.map(name => {
+      const id = name.toLowerCase();
+      return [id, {time: document.getElementById(id + '-time').value,
+                   enabled: document.getElementById(id + '-enabled').checked}];
+    }));
+    try {
+      show(await request('config', {method: 'PUT', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({timezone: timezone.value.trim(), prayers, revision})}));
+      feedback.textContent = 'Settings saved.';
+    } catch (error) {
+      feedback.textContent = error.message;
+    } finally {
+      save.disabled = false;
+    }
+  });
+
+  document.querySelector('#test').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    try {
+      const result = await request('test/notification', {method: 'POST'});
+      preview.textContent = 'Simulated notification: Athan test';
+      feedback.textContent = result.message;
+    } catch (error) {
+      feedback.textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+  request('config').then(show).catch(error => { feedback.textContent = error.message; });
+  setInterval(async () => {
+    try {
+      const [status, config] = await Promise.all([request('status'), request('config')]);
+      next.textContent = config.next ?? 'No reminder scheduled';
+      if (status.message !== lastDelivery && status.message !== 'Waiting for a reminder.') {
+        preview.textContent = status.message;
+      }
+      lastDelivery = status.message;
+    } catch { /* An explicit action reports connection errors. */ }
+  }, 3000);
+</script>
+</html>

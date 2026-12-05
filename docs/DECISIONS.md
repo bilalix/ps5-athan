@@ -83,3 +83,11 @@ Accepted by the user on 2026-12-05. Use an audible system toast as the initial r
 On 2026-12-05 the baseline toast passed two separate active gameplay trials in Lies of P. Use this format for the scheduled-reminder design. See [single-toast results](compatibility/ELF_TOAST_GAMEPLAY_01.md#single-toast-repeatability).
 
 The [one-shot scheduled toast probe](decisions/SCHEDULED_TOAST_PROBE.md) was approved for local implementation. Its delay, grace window and cancellation boundary are probe parameters. Console validation remains open.
+
+## D011 — Manual prayer settings page
+
+Approved for a local prototype on 2026-12-05. The [five-prayer settings page](decisions/MANUAL_PRAYER_SETTINGS.md) uses a loopback-only HTTP server and includes a test notification independent of the prayer schedule. Automatic calculation and adhkar remain future rule sources. Pairing and console storage verification are open.
+
+## D012 — Media tile entry point
+
+The user approved investigating a [PS5 Athan Media tile](decisions/MEDIA_LAUNCHER.md) that starts or finds the reminder service and provides the settings address. The first check is a bounded launcher-to-service handoff. Direct browser launch and production lifecycle remain to be validated.
