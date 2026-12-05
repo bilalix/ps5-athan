@@ -26,9 +26,17 @@
 </style>
 <main>
   <h1>Prayer reminders</h1>
-  <p>Development preview. Notifications are simulated on this computer.</p>
+  <p id="mode">Development preview. Notifications are simulated on this computer.</p>
   <p class="next"><strong>Next reminder</strong><span id="next">Loading…</span></p>
-  <form class="panel">
+  <form id="pair" class="panel" hidden>
+    <label for="pair-code">Pair this browser</label>
+    <p>Enter the eight-character code from the local preview terminal.</p>
+    <input id="pair-code" type="text" maxlength="8" pattern="[A-Fa-f0-9]{8}"
+           autocomplete="off" spellcheck="false" required>
+    <button type="submit">Pair browser</button>
+    <p id="pair-feedback" role="status"></p>
+  </form>
+  <form id="settings" class="panel" hidden>
     <label for="timezone">Timezone</label>
     <input id="timezone" type="text" placeholder="Europe/London" list="zones" required>
     <datalist id="zones"></datalist>
@@ -36,13 +44,20 @@
     <div class="actions">
       <button type="submit" disabled>Save</button>
       <button type="button" id="test">Test notification</button>
+      <button type="button" id="forget" hidden>Forget paired browsers</button>
+      <button type="button" id="stop" hidden>Stop settings test</button>
     </div>
     <p id="feedback" role="status"></p>
     <output id="preview" aria-live="polite"></output>
   </form>
 </main>
 <script>
-  const form = document.querySelector('form');
+  const form = document.querySelector('#settings');
+  const pairForm = document.querySelector('#pair');
+  const pairCode = document.querySelector('#pair-code');
+  const pairFeedback = document.querySelector('#pair-feedback');
+  const forget = document.querySelector('#forget');
+  const stop = document.querySelector('#stop');
   const timezone = document.querySelector('#timezone');
   const next = document.querySelector('#next');
   const feedback = document.querySelector('#feedback');
@@ -51,6 +66,8 @@
   const names = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
   let revision;
   let lastDelivery;
+  let settingsWire = false;
+  let stopped = false;
 
   for (const name of names) {
     const id = name.toLowerCase();
@@ -79,7 +96,7 @@
       document.getElementById(id + '-time').value = prayer.time;
       document.getElementById(id + '-enabled').checked = prayer.enabled;
     }
-    next.textContent = config.next ?? 'No reminder scheduled';
+    next.textContent = config.next ?? (settingsWire ? 'Automatic reminders are off in this test' : 'No reminder scheduled');
     save.disabled = false;
   }
 
@@ -92,8 +109,17 @@
                    enabled: document.getElementById(id + '-enabled').checked}];
     }));
     try {
-      show(await request('config', {method: 'PUT', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({timezone: timezone.value.trim(), prayers, revision})}));
+      const zone = timezone.value.trim();
+      if (settingsWire) {
+        try { new Intl.DateTimeFormat('en', {timeZone: zone}); }
+        catch { throw new Error('Enter a timezone such as Europe/London.'); }
+      }
+      const rows = Object.values(prayers);
+      const enabled = rows.reduce((mask, prayer, i) => mask | (prayer.enabled ? 1 << i : 0), 0);
+      const options = settingsWire
+        ? {headers: {'X-Adhan-Settings': [revision, zone, enabled, ...rows.map(prayer => prayer.time)].join('|')}}
+        : {headers: {'Content-Type': 'application/json'}, body: JSON.stringify({timezone: zone, prayers, revision})};
+      show(await request('config', {method: 'PUT', ...options}));
       feedback.textContent = 'Settings saved.';
     } catch (error) {
       feedback.textContent = error.message;
@@ -107,7 +133,7 @@
     button.disabled = true;
     try {
       const result = await request('test/notification', {method: 'POST'});
-      preview.textContent = 'Simulated notification: Athan test';
+      preview.textContent = result.simulated ? 'Simulated notification: Athan test' : '';
       feedback.textContent = result.message;
     } catch (error) {
       feedback.textContent = error.message;
@@ -115,8 +141,56 @@
       button.disabled = false;
     }
   });
-  request('config').then(show).catch(error => { feedback.textContent = error.message; });
+  async function load() {
+    const browser = await request('browser');
+    settingsWire = browser.settingsWire === true;
+    if (settingsWire) document.querySelector('#mode').textContent = 'PS5 settings test · Saves to this console';
+    stop.hidden = !settingsWire;
+    pairForm.hidden = browser.authenticated;
+    form.hidden = !browser.authenticated;
+    forget.hidden = !browser.pairing;
+    if (browser.authenticated) show(await request('config'));
+    else next.textContent = 'Pair this browser to view the schedule';
+  }
+  pairForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const button = event.submitter;
+    button.disabled = true;
+    try {
+      await request('pair', {method: 'POST', headers: {'X-Adhan-Code': pairCode.value.toLowerCase()}});
+      pairCode.value = '';
+      pairFeedback.textContent = '';
+      await load();
+      feedback.textContent = 'Browser paired.';
+    } catch (error) {
+      pairFeedback.textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+  stop.addEventListener('click', async () => {
+    try {
+      const result = await request('service/stop', {method: 'POST'});
+      stopped = true;
+      for (const button of form.querySelectorAll('button')) button.disabled = true;
+      feedback.textContent = result.message;
+    } catch (error) {
+      feedback.textContent = error.message;
+    }
+  });
+  forget.addEventListener('click', async () => {
+    if (!confirm('Forget every paired browser, including this one?')) return;
+    try {
+      await request('pair/forget', {method: 'POST'});
+      await load();
+      pairFeedback.textContent = 'Browsers forgotten. Open a new pairing window to pair again.';
+    } catch (error) {
+      feedback.textContent = error.message;
+    }
+  });
+  load().catch(error => { next.textContent = error.message; });
   setInterval(async () => {
+    if (form.hidden || stopped || settingsWire) return;
     try {
       const [status, config] = await Promise.all([request('status'), request('config')]);
       next.textContent = config.next ?? 'No reminder scheduled';

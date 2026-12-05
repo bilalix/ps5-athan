@@ -361,3 +361,29 @@ The user asked for an icon that represents the call to prayer. Added an original
 ## 2026-12-05 — Adhan installer checkpoint
 
 The user requested a commit and push of the installer, console evidence, probe cleanup and revised icon to the private experimental branch. All 53 host tests passed and the local installer checksum matched. Reviewed the staged files and diff for private data and generated artifacts. The revised icon still needs a console refresh and visual confirmation. Next design persistent prayer settings and reusable browser pairing.
+
+## 2026-12-05 — Installed icon refresh and settings design
+
+Replaced the Adhan source icon only and verified its hash. The user still saw the waveform and ShadowMount served the old icon. The approved title-only refresh returned HTTP 409 with runtime_prepared. A normal scan was queued and deferred with the same reason. The installed entry remains in place. Added docs/decisions/PS5_SETTINGS_STORAGE.md and linked it from status and decisions. Next recheck the icon after normal runtime release and validate app-owned settings storage. No commit or push.
+
+After the user restarted the PS5, refreshed the Adhan registration using its retained source. ShadowMount confirmed the title was installed and served the revised icon hash, and the user saw the mosque and minaret in Media. Updated the compatibility record and status. Next verify PS5 settings storage and readback after service restart. No commit or push.
+
+## 2026-12-05 — PS5 settings storage probe
+
+Added probes/toast/storage-probe.c, two build modes and bounded sender replies. Local simulation verified write, fresh read and existing-path refusal. All 53 host tests passed. On the PS5, the writer flushed and replaced the sample settings, then a separate reader verified exact bytes and owner-only file modes. Recorded both artifacts and outcomes in docs/compatibility/ADHAN_STORAGE_01.md and linked the design and status. The sample remains in its isolated directory. Reboot persistence and the full settings service remain untested. Next integrate the prayer page and pairing. No commit or push.
+
+## 2026-12-05 — Paired prayer settings preview
+
+The user approved connecting saved prayer times and remembered browsers. Added an optional paired mode in tools/prayer-preview.py and browser pairing and revocation controls in tools/prayer-preview.html. Updated tests/test_prayer_preview.py and the settings design and status. All 55 host tests passed, including a fresh server with saved times and a remembered browser, rejection of unpaired requests, code use/expiry, and revocation. The native SDK has a SHA-256 header but inspection found no corresponding linked implementation. Next verify a console-compatible hash implementation and connect the PS5 service to the established storage approach. No console send, commit or push.
+
+The user then chose the simpler trusted-LAN flow without browser pairing for the first version. Updated the spec, decision and status. The paired host preview remains optional and no credential hashing is needed for the initial console settings milestone. Next connect the PS5 page to persistent prayer settings and verify restart behavior. No code change or console activity in this scope update.
+
+## 2026-12-05 — Native PS5 settings page
+
+Added probes/toast/settings-store.h and a bounded settings mode in probes/toast/http-preview.c. Reused tools/prayer-preview.html for the PS5 page and added the native build target and sender startup reply. Cross-build and all 55 host tests passed. A focused native-source host run verified save, fresh-process reload, a test notification call, explicit stop, and invalid, stale and cross-origin request handling. Updated the console test plan and status. The test ELF does not run the daily schedule or replace the Media tile. Next run the standalone test if authorized.
+
+With the user's approval, ran the standalone test. Four startup attempts reached the console and failed in storage loading. Read-only inspection confirmed the expected empty directory and permissions. A fixed absolute settings-file open allowed first startup. The final ELF served the page and the user confirmed Save, a real popup and blip, and Stop. A second process loaded the saved revision, and the user confirmed the settings remained and stopped it. Updated compatibility and status. Actual daily scheduling and tile integration remain next. No commit or push.
+
+## 2026-12-05 — PS5 settings checkpoint
+
+The user requested a commit and push before scheduler integration. Included the installed icon verification, storage and settings probes, shared page, and console evidence. The first version remains a trusted-LAN page without pairing. All 55 host tests passed and the tested settings ELF checksum matched. Reviewed the staged file list, index and diff for private data and generated artifacts. Next link saved settings to the scheduler and Media tile.

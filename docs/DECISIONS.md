@@ -91,3 +91,7 @@ Approved for a local prototype on 2026-12-05. The [five-prayer settings page](de
 ## D012 — Media tile entry point
 
 The user approved investigating a [PS5 Athan Media tile](decisions/MEDIA_LAUNCHER.md) that starts or finds the reminder service and provides the settings address. The first check is a bounded launcher-to-service handoff. Direct browser launch and production lifecycle remain to be validated.
+
+## D013 — Saved prayer times and browser pairing
+
+The user accepted a [simple trusted-LAN settings page](decisions/PS5_SETTINGS_STORAGE.md) without pairing for the first version. Prior paired-preview evidence remains available. The production storage path and restart behavior need hardware verification.

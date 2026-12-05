@@ -1,5 +1,6 @@
 """Exercise the local preview without sending anything to a console."""
 from datetime import UTC, date, datetime, timedelta
+from contextlib import contextmanager
 from http.client import HTTPConnection
 import importlib.util
 import json
@@ -55,6 +56,67 @@ class PrayerPreviewTests(unittest.TestCase):
         self.assertIsNone(preview.local_due(date(2026, 3, 29), "01:30", zone))
         self.assertEqual(preview.local_due(date(2026, 10, 25), "01:30", zone),
                          datetime(2026, 10, 25, 0, 30, tzinfo=UTC))
+
+    @contextmanager
+    def running_preview(self, schedule, pairing):
+        with preview.Preview(0, schedule, pairing) as server:
+            thread = threading.Thread(target=server.serve_forever)
+            thread.start()
+            try:
+                yield server.server_port
+            finally:
+                server.shutdown()
+                thread.join()
+
+    def test_paired_browser_and_settings_survive_restart(self):
+        sessions = self.path.with_name("browsers.json")
+        pairing = preview.Pairing(sessions)
+        code = pairing.open()
+
+        def request(port, method, endpoint, headers=None, body=None):
+            connection = HTTPConnection("127.0.0.1", port, timeout=2)
+            try:
+                connection.request(method, "/api/v1/" + endpoint, body, headers or {})
+                response = connection.getresponse()
+                return response.status, response.getheader("Set-Cookie"), json.loads(response.read())
+            finally:
+                connection.close()
+
+        with self.running_preview(self.schedule, pairing) as port:
+            origin = {"Origin": f"http://127.0.0.1:{port}"}
+            self.assertEqual(request(port, "GET", "config")[0], 401)
+            self.assertEqual(request(port, "POST", "test/notification", origin)[0], 401)
+            self.assertEqual(request(port, "POST", "pair", {"X-Adhan-Code": code})[0], 403)
+            headers = {**origin, "X-Adhan-Code": code}
+            status, cookie, _ = request(port, "POST", "pair", headers)
+            self.assertEqual(status, 200)
+            self.assertIn("HttpOnly", cookie)
+            self.assertIn("SameSite=Strict", cookie)
+            credential, *_ = cookie.split(";")
+            self.assertNotIn(credential.split("=")[1], sessions.read_text())
+            self.assertEqual(request(port, "POST", "pair", headers)[0], 403)
+            self.assertEqual(request(port, "PUT", "config", {**origin, "Cookie": credential},
+                                     json.dumps(self.config))[0], 200)
+
+        with self.running_preview(preview.Schedule(self.path), preview.Pairing(sessions)) as port:
+            headers = {"Cookie": credential, "Origin": f"http://127.0.0.1:{port}"}
+            status, _, config = request(port, "GET", "config", headers)
+            self.assertEqual(status, 200)
+            self.assertEqual(config["prayers"]["fajr"], {"time": "06:15", "enabled": True})
+            self.assertEqual(request(port, "GET", "config")[0], 401)
+            self.assertEqual(request(port, "POST", "pair/forget", headers)[0], 200)
+            self.assertEqual(request(port, "GET", "config", headers)[0], 401)
+
+    def test_pairing_attempt_limit_and_expiry(self):
+        pairing = preview.Pairing(self.path)
+        with patch.object(preview, "monotonic", return_value=1):
+            code = pairing.open()
+            for _ in range(5):
+                self.assertIsNone(pairing.exchange("invalid!", 10))
+            self.assertIsNone(pairing.exchange(code, 10))
+            code = pairing.open()
+        with patch.object(preview, "monotonic", return_value=181):
+            self.assertIsNone(pairing.exchange(code, 10))
 
     def test_http_settings_and_simulated_test_button(self):
         with preview.Preview(0, self.schedule) as server:

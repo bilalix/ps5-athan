@@ -22,3 +22,7 @@ In a fresh trial, the user opened Adhan, returned to the home screen without clo
 ## Revised icon
 
 2026-12-05. The local rebuild uses an original 512 × 512 mosque and minaret at dawn. Icon SHA-256 `eb786c9574e4a98fec8297d386bf05bb187d104199c1dc8c6d4ab4339fb37589`. Revised installer SHA-256 `f53822a090560eb26bf47877b592c7113087f00f1dc12ee53f459e65b65de113`. The four other title file hashes match the tested build. The revision has not been sent to the console. The installer leaves existing titles alone, so updating the installed icon requires a separate, authorized icon refresh.
+
+Updated only the existing title's icon file and verified its SHA-256 by reading it back. The user still saw the waveform, and ShadowMount's icon endpoint returned the original image. With the user's approval, attempted a title-only registration refresh. ShadowMount returned HTTP 409 with `runtime_prepared` and deferred a normal scan for the same reason. The title remains installed and the new source icon is present. Next recheck after the runtime releases or after the next normal restart.
+
+After the user restarted the PS5, ShadowMount accepted the title-only registration removal and a normal scan without resetting retry counters. The retained source re-registered as Adhan (PPSA97943). The icon endpoint returned the new file's hash, and the user confirmed the mosque and minaret appeared in Media.

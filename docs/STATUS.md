@@ -69,4 +69,10 @@ The [one-ELF Adhan installer](compatibility/ADHAN_INSTALLER_01.md) passed consol
 
 The earlier [PS5 Athan Launch Probe](compatibility/MEDIA_LAUNCHER_01.md#removal), PPSA97942, was removed at the user's request. Verified all five console files were deleted and the Media registration was absent.
 
-The [revised Adhan icon](compatibility/ADHAN_INSTALLER_01.md#revised-icon) is packaged in the local installer. The installed title still has the earlier waveform. With authorization, verify and refresh only the icon for PPSA97943, then check the Media tile.
+The [revised Adhan icon](compatibility/ADHAN_INSTALLER_01.md#revised-icon) is packaged in the local installer and visible in Media. After the user restarted the PS5, ShadowMount re-registered the retained Adhan source. Both the icon hash and the user's TV observation matched the revised design.
+
+The [PS5 settings storage probe](compatibility/ADHAN_STORAGE_01.md) passed. A fresh ELF process read sample settings after an atomic replacement. Next connect the five-prayer page to the verified storage approach and implement reusable pairing under the [settings design](decisions/PS5_SETTINGS_STORAGE.md).
+
+The [agreed first-version scope](decisions/PS5_SETTINGS_STORAGE.md) drops browser pairing. The local paired preview remains an experiment. Next serve the five-prayer page from the PS5, save settings in app-owned storage, and verify they survive a service restart.
+
+The [native settings page test](compatibility/ADHAN_SETTINGS_PREVIEW_01.md) passed on the PS5. The user saved a prayer time, heard the test blip, restarted the service, and confirmed their settings were still there. Next integrate the saved manual times with the scheduler and publish the settings service through the Media launch path.

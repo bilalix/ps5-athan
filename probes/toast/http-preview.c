@@ -20,6 +20,13 @@
 #endif
 enum { PORT = ATHAN_HTTP_PORT, LIFETIME_MS = 180000, REQUEST_MS = 2000, MAX_FAILURES = 5 };
 
+#ifdef ADHAN_SETTINGS_PREVIEW
+#include "settings-store.h"
+#include "adhan-page.h"
+static int settings_dir;
+static struct settings active_settings;
+static long long last_test = -3000;
+#else
 static const char page[] =
     "<!doctype html><html lang=en><meta charset=utf-8>"
     "<meta name=viewport content='width=device-width,initial-scale=1'>"
@@ -39,6 +46,7 @@ static const char page[] =
     "{method:'POST',headers:{'X-Athan-Code':code.value.toLowerCase()}});"
     "result.textContent=await reply.text();if(reply.ok)code.value='';else button.disabled=false;}"
     "catch{result.textContent='The test preview is unavailable.';button.disabled=false;}};</script></html>";
+#endif
 
 static long long milliseconds(void) {
     struct timespec now;
@@ -47,28 +55,41 @@ static long long milliseconds(void) {
     return (long long)now.tv_sec * 1000 + now.tv_nsec / 1000000;
 }
 
-static bool readable(int fd, long long deadline) {
-    struct pollfd socket_poll = {.fd = fd, .events = POLLIN};
+static bool socket_ready(int fd, short events, long long deadline) {
+    struct pollfd socket_poll = {.fd = fd, .events = events};
     long long now = milliseconds();
     return now >= 0 && now < deadline &&
-        poll(&socket_poll, 1, (int)(deadline - now)) > 0 && (socket_poll.revents & POLLIN);
+        poll(&socket_poll, 1, (int)(deadline - now)) > 0 && (socket_poll.revents & events);
+}
+
+static bool reply_bytes(int fd, const char *data, size_t size, long long deadline) {
+    while (size > 0 && socket_ready(fd, POLLOUT, deadline)) {
+        ssize_t sent = send(fd, data, size, MSG_DONTWAIT | MSG_NOSIGNAL);
+        if (sent <= 0)
+            return false;
+        data += sent;
+        size -= (size_t)sent;
+    }
+    return size == 0;
 }
 
 static void reply(int fd, const char *status, const char *type, const char *body) {
-    char response[2048];
+    char response[512];
     int length = snprintf(response, sizeof(response),
         "HTTP/1.1 %s\r\nContent-Type: %s; charset=utf-8\r\nContent-Length: %zu\r\n"
         "Cache-Control: no-store\r\nConnection: close\r\nX-Content-Type-Options: nosniff\r\n"
         "Content-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; "
-        "style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'\r\n\r\n%s",
-        status, type, strlen(body), body);
-    if (length > 0 && (size_t)length < sizeof(response))
-        (void)send(fd, response, (size_t)length, MSG_DONTWAIT | MSG_NOSIGNAL);
+        "style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'\r\n\r\n",
+        status, type, strlen(body));
+    long long deadline = milliseconds() + REQUEST_MS;
+    if (length > 0 && (size_t)length < sizeof(response) &&
+        reply_bytes(fd, response, (size_t)length, deadline))
+        (void)reply_bytes(fd, body, strlen(body), deadline);
 }
 
 static bool read_headers(int fd, char request[4096], long long deadline) {
     size_t used = 0;
-    while (used < 4095 && readable(fd, deadline)) {
+    while (used < 4095 && socket_ready(fd, POLLIN, deadline)) {
         ssize_t count = recv(fd, request + used, 4095 - used, MSG_DONTWAIT);
         if (count <= 0 || memchr(request + used, '\0', (size_t)count))
             return false;
@@ -80,7 +101,7 @@ static bool read_headers(int fd, char request[4096], long long deadline) {
     return false;
 }
 
-static bool header_is(const char *headers, const char *name, const char *expected) {
+static bool header_value(const char *headers, const char *name, char *out, size_t capacity) {
     bool found = false;
     size_t name_length = strlen(name);
     for (const char *line = headers; *line != '\r';) {
@@ -92,15 +113,89 @@ static bool header_is(const char *headers, const char *name, const char *expecte
             const char *value = line + name_length + 1;
             while (value < end && (*value == ' ' || *value == '\t'))
                 value++;
-            if (found || (size_t)(end - value) != strlen(expected) ||
-                memcmp(value, expected, (size_t)(end - value)) != 0)
+            size_t length = (size_t)(end - value);
+            if (found || length >= capacity)
                 return false;
+            memcpy(out, value, length);
+            out[length] = '\0';
             found = true;
         }
         line = end + 2;
     }
     return found;
 }
+
+static bool header_is(const char *headers, const char *name, const char *expected) {
+    char actual[64];
+    return header_value(headers, name, actual, sizeof(actual)) && strcmp(actual, expected) == 0;
+}
+
+#ifdef ADHAN_SETTINGS_PREVIEW
+static void reply_settings(int fd) {
+    char body[640];
+    int used = snprintf(body, sizeof(body), "{\"timezone\":\"%s\",\"revision\":%u,\"next\":null,\"prayers\":{",
+                        active_settings.timezone, active_settings.revision);
+    for (size_t i = 0; i < PRAYERS; ++i) {
+        int length = snprintf(body + used, sizeof(body) - (size_t)used,
+            "%s\"%s\":{\"enabled\":%s,\"time\":\"%s\"}", i ? "," : "", prayer_names[i],
+            active_settings.enabled & (1U << i) ? "true" : "false", active_settings.times[i]);
+        if (length < 0 || (size_t)length >= sizeof(body) - (size_t)used - 2)
+            return;
+        used += length;
+    }
+    strcpy(body + used, "}}");
+    reply(fd, "200 OK", "application/json", body);
+}
+
+static bool settings_request(int fd, const char *request, const char *headers, const char *origin) {
+    if (strcmp(request, "GET /api/v1/config HTTP/1.1") == 0) {
+        reply_settings(fd);
+    } else if (strcmp(request, "GET /api/v1/browser HTTP/1.1") == 0) {
+        reply(fd, "200 OK", "application/json", "{\"authenticated\":true,\"pairing\":false,\"settingsWire\":true}");
+    } else if (strcmp(request, "GET /api/v1/status HTTP/1.1") == 0) {
+        reply(fd, "200 OK", "application/json", "{\"message\":\"Automatic reminders are off in this settings test.\"}");
+    } else if (!header_is(headers, "Origin", origin)) {
+        reply(fd, "403 Forbidden", "application/json", "{\"error\":\"Open the page directly on the PS5 address.\"}");
+    } else if (strcmp(request, "PUT /api/v1/config HTTP/1.1") == 0) {
+        char wire[SETTINGS_MAX];
+        struct settings candidate;
+        if (!header_value(headers, "X-Adhan-Settings", wire, sizeof(wire)) ||
+            !parse_settings(wire, &candidate) || candidate.revision == UINT_MAX - 1) {
+            reply(fd, "400 Bad Request", "application/json", "{\"error\":\"Check the timezone and prayer times.\"}");
+        } else if (candidate.revision != active_settings.revision) {
+            reply(fd, "409 Conflict", "application/json", "{\"error\":\"Settings changed. Reload the page before saving.\"}");
+        } else {
+            candidate.revision++;
+            int saved = settings_save(settings_dir, &candidate);
+            if (saved >= 0)
+                active_settings = candidate;
+            if (saved == 0)
+                reply_settings(fd);
+            else
+                reply(fd, "503 Service Unavailable", "application/json",
+                      saved < 0 ? "{\"error\":\"Could not save. Previous settings are still active.\"}" :
+                      "{\"error\":\"Settings changed, but storage confirmation failed. Reload to check.\"}");
+        }
+    } else if (strcmp(request, "POST /api/v1/test/notification HTTP/1.1") == 0) {
+        long long now = milliseconds();
+        if (now < 0 || now - last_test < 3000)
+            reply(fd, "429 Too Many Requests", "application/json", "{\"error\":\"Wait a few seconds before testing again.\"}");
+        else {
+            last_test = now;
+            int rc = send_toast("Adhan settings test notification", "", 6);
+            reply(fd, rc == 0 ? "200 OK" : "503 Service Unavailable", "application/json",
+                  rc == 0 ? "{\"message\":\"Sent. Check your PS5 for a popup and blip.\"}" :
+                  "{\"error\":\"The PS5 notification call failed.\"}");
+        }
+    } else if (strcmp(request, "POST /api/v1/service/stop HTTP/1.1") == 0) {
+        reply(fd, "200 OK", "application/json", "{\"message\":\"Settings test stopped.\"}");
+        return true;
+    } else {
+        reply(fd, "404 Not Found", "application/json", "{\"error\":\"Page unavailable.\"}");
+    }
+    return false;
+}
+#endif
 
 static bool handle_client(int fd, const char *code, long long end, int *failures) {
     char request[4096];
@@ -122,7 +217,7 @@ static bool handle_client(int fd, const char *code, long long end, int *failures
     snprintf(origin, sizeof(origin), "http://%s", host);
     if (!header_is(headers, "Host", host)) {
         reply(fd, "403 Forbidden", "text/plain", "Open the preview by its PS5 address.");
-#ifndef ATHAN_HTTP_PORT_FALLBACK
+#if !defined(ATHAN_HTTP_PORT_FALLBACK) && !defined(ADHAN_SETTINGS_PREVIEW)
     } else if (local.sin_addr.s_addr == htonl(INADDR_LOOPBACK) &&
                strcmp(request, "GET /athan-launcher/status HTTP/1.1") == 0) {
         struct sockaddr_in peer = {0};
@@ -136,6 +231,12 @@ static bool handle_client(int fd, const char *code, long long end, int *failures
 #endif
     } else if (strcmp(request, "GET / HTTP/1.1") == 0) {
         reply(fd, "200 OK", "text/html", page);
+#ifdef ADHAN_SETTINGS_PREVIEW
+    } else {
+        (void)code;
+        (void)failures;
+        return settings_request(fd, request, headers, origin);
+#else
     } else if (strcmp(request, "POST /api/v1/test/notification HTTP/1.1") == 0 &&
                header_is(headers, "Origin", origin)) {
         if (!header_is(headers, "X-Athan-Code", code)) {
@@ -149,6 +250,7 @@ static bool handle_client(int fd, const char *code, long long end, int *failures
         return true;
     } else {
         reply(fd, "404 Not Found", "text/plain", "Page unavailable.");
+#endif
     }
     return false;
 }
@@ -163,6 +265,14 @@ int main(void) {
         printf("ATHAN_HTTP ERROR socket errno=%d\n", errno);
         return 1;
     }
+#ifdef ADHAN_SETTINGS_PREVIEW
+    int reuse = 1;
+    if (setsockopt(listener, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse)) != 0) {
+        printf("ATHAN_HTTP ERROR socket errno=%d\n", errno);
+        close(listener);
+        return 1;
+    }
+#endif
     int bound = bind(listener, (struct sockaddr *)&address, sizeof(address));
 #ifdef ATHAN_HTTP_PORT_FALLBACK
     if (bound != 0 && errno == EADDRINUSE) {
@@ -180,6 +290,33 @@ int main(void) {
         close(listener);
         return 1;
     }
+#ifdef ADHAN_SETTINGS_PREVIEW
+    if (mkdir(ADHAN_SETTINGS_PATH, 0700) != 0 && errno != EEXIST) {
+        puts("ATHAN_HTTP ERROR storage");
+        close(listener);
+        return 1;
+    }
+    settings_dir = open(ADHAN_SETTINGS_PATH, O_RDONLY | O_DIRECTORY | O_NOFOLLOW);
+    struct stat identity;
+    const char *storage_error = NULL;
+    if (settings_dir < 0)
+        storage_error = "storage_open";
+    else if (fstat(settings_dir, &identity) != 0)
+        storage_error = "storage_stat";
+    else if ((identity.st_mode & 0777) != 0700)
+        storage_error = "storage_mode";
+    else if (settings_load(settings_dir, &active_settings) != 0)
+        storage_error = "storage_load";
+    if (storage_error) {
+        printf("ATHAN_HTTP ERROR %s errno=%d\n", storage_error, errno);
+        if (settings_dir >= 0)
+            close(settings_dir);
+        close(listener);
+        return 1;
+    }
+    const char *code = NULL;
+    const char *label = "Adhan settings ready on port 18080";
+#else
     uint32_t random_code;
 #ifdef ATHAN_PS5
     int random_mib[] = {CTL_KERN, KERN_ARND};
@@ -197,6 +334,7 @@ int main(void) {
     char label[64];
     snprintf(code, sizeof(code), "%08x", (unsigned)random_code);
     snprintf(label, sizeof(label), "Athan HTTP test code: %s", code);
+#endif
     long long start = milliseconds();
     if (start < 0 || send_toast(label, "", 5) != 0) {
         close(listener);
@@ -210,7 +348,7 @@ int main(void) {
     close(STDERR_FILENO);
     long long end = start + LIFETIME_MS;
     int failures = 0;
-    while (failures < MAX_FAILURES && readable(listener, end)) {
+    while (failures < MAX_FAILURES && socket_ready(listener, POLLIN, end)) {
         int client = accept(listener, NULL, NULL);
         if (client < 0)
             break;
@@ -220,5 +358,8 @@ int main(void) {
             break;
     }
     close(listener);
+#ifdef ADHAN_SETTINGS_PREVIEW
+    close(settings_dir);
+#endif
     return 0;
 }

@@ -239,6 +239,8 @@ Keep pairing credentials out of configuration exports and status responses. On f
 
 ## 8. Web interface and API
 
+First-version decision (2026-12-05). The [PS5 settings page](docs/decisions/PS5_SETTINGS_STORAGE.md) uses trusted-LAN HTTP without a TV code or browser account. Anyone who can reach the page can edit its settings or request a test toast. The pairing proposals below are deferred. Origin validation, bounded requests and rate limits still apply.
+
 The [manual prayer settings design](docs/decisions/MANUAL_PRAYER_SETTINGS.md) proposes the first web milestone. It covers daily times, per-prayer toggles, an explicit timezone and the next reminder. The broader screens and endpoints below describe the longer-term design.
 
 The [Media tile](docs/decisions/MEDIA_LAUNCHER.md) gives the user a console entry point and the settings address. The chosen setup flow starts with one installer ELF that creates the title source. Opening the registered icon later starts or finds the service. The launcher-to-service path worked in gameplay. Automatic registration from the installer is awaiting a console test.

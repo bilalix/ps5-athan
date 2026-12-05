@@ -1,11 +1,14 @@
 """Local-only prayer settings prototype with simulated delivery."""
 import argparse
 from datetime import UTC, datetime, time, timedelta
+from hashlib import sha256
+from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 import os
 from pathlib import Path
 import re
+import secrets
 import tempfile
 from time import monotonic
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -13,6 +16,64 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 PRAYERS = ("fajr", "dhuhr", "asr", "maghrib", "isha")
 GRACE = timedelta(minutes=2)
 PAGE = Path(__file__).with_name("prayer-preview.html")
+SESSION_SECONDS = 30 * 24 * 60 * 60
+COOKIE = "adhan_browser"
+
+
+def save_json(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as stream:
+        temporary = Path(stream.name)
+        try:
+            json.dump(data, stream)
+            stream.flush()
+            os.fsync(stream.fileno())
+            stream.close()
+            temporary.replace(path)
+        finally:
+            temporary.unlink(missing_ok=True)
+
+
+class Pairing:
+    def __init__(self, path):
+        self.path = path
+        self.sessions = json.loads(path.read_text()) if path.exists() else {}
+        self.code = None
+        self.deadline = 0
+        self.attempts = 0
+
+    def open(self):
+        self.code = secrets.token_hex(4)
+        self.deadline = monotonic() + 180
+        self.attempts = 5
+        return self.code
+
+    def exchange(self, candidate, now):
+        if not self.code or not self.attempts or monotonic() >= self.deadline:
+            return None
+        self.attempts -= 1
+        if not re.fullmatch("[0-9a-f]{8}", candidate) or not secrets.compare_digest(candidate, self.code):
+            return None
+        token = secrets.token_hex(32)
+        sessions = {key: expiry for key, expiry in self.sessions.items() if expiry > now}
+        if len(sessions) >= 8:
+            del sessions[min(sessions, key=sessions.get)]
+        sessions[self.key(token)] = now + SESSION_SECONDS
+        save_json(self.path, sessions)
+        self.sessions = sessions
+        self.code = None
+        return token
+
+    @staticmethod
+    def key(token):
+        return sha256(token.encode("ascii")).hexdigest()
+
+    def accepts(self, token, now):
+        return bool(re.fullmatch("[0-9a-f]{64}", token) and self.sessions.get(self.key(token), 0) > now)
+
+    def forget_all(self):
+        save_json(self.path, {})
+        self.sessions = {}
 
 
 def local_due(day, prayer_time, zone):
@@ -54,17 +115,7 @@ class Schedule:
         }
 
     def persist(self, candidate):
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        with tempfile.NamedTemporaryFile(mode="w", dir=self.path.parent, delete=False) as stream:
-            temporary = Path(stream.name)
-            try:
-                json.dump(candidate, stream)
-                stream.flush()
-                os.fsync(stream.fileno())
-                stream.close()
-                temporary.replace(self.path)
-            finally:
-                temporary.unlink(missing_ok=True)
+        save_json(self.path, candidate)
         self.state = candidate
 
     def save(self, update, now):
@@ -118,9 +169,10 @@ class RevisionConflict(Exception):
 
 
 class Preview(HTTPServer):
-    def __init__(self, port, schedule):
+    def __init__(self, port, schedule, pairing=None):
         super().__init__(("127.0.0.1", port), Handler)
         self.schedule = schedule
+        self.pairing = pairing
         self.last_test = -float("inf")
         self.status = "Waiting for a reminder."
 
@@ -140,12 +192,16 @@ class Handler(BaseHTTPRequestHandler):
         super().setup()
         self.connection.settimeout(2)
 
-    def reply(self, status, payload, content_type="application/json"):
+    def reply(self, status, payload, content_type="application/json", cookie=None):
         data = json.dumps(payload).encode() if content_type == "application/json" else payload
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        if cookie is not None:
+            self.send_header("Set-Cookie", cookie)
         self.end_headers()
         self.wfile.write(data)
 
@@ -160,11 +216,40 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(403, {"error": "Open the preview at its local address."})
         return False
 
+    def authenticated(self):
+        if self.server.pairing is None:
+            return True
+        cookies = SimpleCookie()
+        try:
+            cookies.load(self.headers.get("Cookie", ""))
+        except CookieError:
+            return False
+        browser = cookies.get(COOKIE)
+        return bool(browser and self.server.pairing.accepts(browser.value, self.now()))
+
+    @staticmethod
+    def now():
+        return int(datetime.now(UTC).timestamp())
+
+    def require_pairing(self):
+        if self.authenticated():
+            return True
+        self.reply(401, {"error": "Pair this browser first."})
+        return False
+
+    @staticmethod
+    def session_cookie(token, max_age):
+        return f"{COOKIE}={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age={max_age}"
+
     def do_GET(self):
         if not self.allowed():
             return
         if self.path == "/":
             self.reply(200, PAGE.read_bytes(), "text/html; charset=utf-8")
+        elif self.path == "/api/v1/browser":
+            self.reply(200, {"authenticated": self.authenticated(), "pairing": self.server.pairing is not None})
+        elif not self.require_pairing():
+            return
         elif self.path == "/api/v1/config":
             self.reply(200, self.server.schedule.view(datetime.now(UTC)))
         elif self.path == "/api/v1/status":
@@ -173,7 +258,7 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(404, {"error": "Page unavailable."})
 
     def do_PUT(self):
-        if not self.allowed(write=True):
+        if not self.allowed(write=True) or not self.require_pairing():
             return
         if self.path != "/api/v1/config":
             self.reply(404, {"error": "Page unavailable."})
@@ -197,6 +282,28 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.allowed(write=True):
             return
+        pairing = self.server.pairing
+        if self.path == "/api/v1/pair" and pairing is not None:
+            try:
+                token = pairing.exchange(self.headers.get("X-Adhan-Code", ""), self.now())
+            except OSError:
+                self.reply(503, {"error": "Could not remember this browser."})
+                return
+            if token is None:
+                self.reply(403, {"error": "The code is wrong or the pairing window has closed."})
+            else:
+                self.reply(200, {"message": "Browser paired."}, cookie=self.session_cookie(token, SESSION_SECONDS))
+            return
+        if not self.require_pairing():
+            return
+        if self.path == "/api/v1/pair/forget" and pairing is not None:
+            try:
+                pairing.forget_all()
+            except OSError:
+                self.reply(503, {"error": "Could not forget paired browsers."})
+            else:
+                self.reply(200, {"message": "Browsers forgotten."}, cookie=self.session_cookie("", 0))
+            return
         if self.path != "/api/v1/test/notification":
             self.reply(404, {"error": "Page unavailable."})
             return
@@ -212,9 +319,16 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8080)
+    parser.add_argument("--pairing", action="store_true", help="Test remembered browser pairing locally")
+    parser.add_argument("--open-pairing", action="store_true", help="Show a fresh local pairing code")
     args = parser.parse_args()
-    path = Path(__file__).resolve().parents[1] / ".local" / "prayer-preview" / "state.json"
-    with Preview(args.port, Schedule(path)) as server:
+    if args.open_pairing and not args.pairing:
+        parser.error("--open-pairing requires --pairing")
+    directory = Path(__file__).resolve().parents[1] / ".local" / "prayer-preview"
+    pairing = Pairing(directory / "browsers.json") if args.pairing else None
+    with Preview(args.port, Schedule(directory / "state.json"), pairing) as server:
+        if args.open_pairing:
+            print(f"Local pairing code (valid for three minutes): {pairing.open()}", flush=True)
         print(f"Open http://127.0.0.1:{server.server_port}", flush=True)
         server.serve_forever()
 
