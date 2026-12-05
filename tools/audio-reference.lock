@@ -1,0 +1,2 @@
+# Source-inspection reference only; no SDL library build or installation.
+SDL_AUDIO_REFERENCE_REV=ee4c47dc0d617b3bc8f35108f9956baf228a1322

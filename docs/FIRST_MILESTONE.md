@@ -1,10 +1,10 @@
 # First milestone: background delivery feasibility
 
-Status: planned; no probes have been run. This milestone determines whether the proposed product is feasible before full application implementation. It does not claim rest-mode survival or autostart.
+Status: M0a completed. After an initial refusal, [one authorized C01 retry](compatibility/C01_RETRY_01.md) produced a user-observed Hello, world! notification with a responsive PS5. C01 is partial pending clean-exit evidence; a later [C02 run](compatibility/C02_HEARTBEAT_01.md) has user-observed game-survival and notification evidence, and [a follow-up snapshot](compatibility/C02_EXIT_RECOVERY.md) confirmed the heartbeat PID absent. The [first TV tone test](compatibility/C06_TV_AUDIO_01.md) completed native API calls and terminated but was inaudible; audio feasibility remains unresolved. See [toolchain evidence](deployment/toolchain.md). This milestone determines whether the proposed product is feasible before full application implementation. It does not claim rest-mode survival or autostart.
 
 ## Prerequisite: M0a toolchain bootstrap
 
-Inspect the existing repository and environment, record Ubuntu/compiler versions, inspect upstream SDK samples and license requirements, and select an exact SDK revision. Build the smallest supported ELF and record its source revision, build command and SHA-256. Do not assume the toolchain is installed. Console deployment requires authorization and a known recovery path.
+Completed locally: Ubuntu/tool inventory, pinned SDK and LLVM setup, upstream sample/license inspection, SDK build, unmodified hello-world ELF build and ELF/import/hash inspection. Commands are `make toolchain` and `make sample`; recorded versions, results and limitations are in [the toolchain guide](deployment/toolchain.md). Console deployment requires authorization and a known recovery path.
 
 ## M0b: four experiments
 
@@ -22,3 +22,7 @@ Use the evidence template in PROJECT_SPEC section 4. Store records under `docs/c
 After these experiments, record one decision: proceed with the background audio design; investigate a concrete failed capability; or propose a reduced scope/alternative launch model for user review. Notification-only success does not complete the Athan audio objective.
 
 Before full implementation, resolve remaining relevant C03–C12 probes, service shutdown, pairing bootstrap and configuration-change policies. Approve the concrete application design after reviewing evidence. Do not begin the web UI or complete prayer engine merely to bypass an unresolved process/audio gate.
+
+Current audio gate: subsequent [gain/routing/focus diagnostics](compatibility/C06_ROUTING_DIAGNOSTICS.md) still found no usable plain-ELF route. [Launch-model options](decisions/AUDIO_LAUNCH_MODEL.md) are proposed for user review; M0b audio is incomplete and no notification-only scope has been approved.
+
+Latest audio evidence: a separately registered [native app test](compatibility/NATIVE_AUDIO_APP_TEST_01.md) produced audible foreground sound and normal closure. The original bare-ELF tests remain inaudible; this does not satisfy C06's during-game/coexistence requirement. Next prepare a bounded delayed-audio task independent of video rendering for a separately authorized transition test.

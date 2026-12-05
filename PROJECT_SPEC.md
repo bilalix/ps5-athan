@@ -1,7 +1,7 @@
 # PS5 Athan — Project Reference and Development Handoff
 
 Document date: 4 December 2026
-Status: planning reference; application not implemented or tested
+Status: feasibility; native foreground audio heard and closed normally; background/game audio unverified
 Proposed project name: `ps5-athan`
 Proposed output: `athan.elf`
 
@@ -18,15 +18,15 @@ Evidence labels used throughout:
 - **PROPOSED:** recommended design or acceptance criterion awaiting implementation or design approval.
 - **UNVERIFIED:** requires source inspection, a build, or physical-console testing.
 
-No PS5 hardware has been contacted and no ELF has been compiled or deployed in the documented work. The project folder and a `.git` directory now exist in the WSL workspace; application and toolchain implementation remain unverified.
+The first console connection was refused. After enabling elfldr, the user authorized one retry: the ELF transfer completed and the user confirmed the Hello, world! notification and a responsive PS5. C01 remains partial because clean exit was not independently verified; see [retry evidence](docs/compatibility/C01_RETRY_01.md). M0a has now cross-built the pinned SDK and its unmodified hello-world ELF locally; see [toolchain evidence](docs/deployment/toolchain.md). The project folder and a `.git` directory now exist in the WSL workspace; application and toolchain implementation remain unverified.
 
 ## 2. Confirmed context and scope
 
 | Item | Status | Detail |
 |---|---|---|
 | Console firmware | USER-CONFIRMED | 13.60 |
-| Homebrew environment | USER-CONFIRMED | kstuff; exact build and surrounding exploit/loader chain unknown |
-| ELF loader | USER-CONFIRMED | elfldr on TCP port 9021 |
+| Homebrew environment | USER-CONFIRMED | kstuff-ng 1.03; WebKit autoloader 0.8.4; Shadow Mount Plus 1.7 beta 12; see [reported console setup](docs/compatibility/CONSOLE_SETUP.md) |
+| ELF loader | USER-CONFIRMED / UNVERIFIED | Earlier report: elfldr on TCP 9021. User believes it loads automatically and requests assuming elfldr.elf v0.28; actual identity/version/hash remain unverified |
 | Development environment | USER-CONFIRMED | WSL; intended Ubuntu filesystem path below |
 | Application form | USER-CONFIRMED | Lightweight background ELF with web configuration |
 | Future extension | USER-CONFIRMED | Adhkar notifications |
@@ -38,7 +38,7 @@ No PS5 hardware has been contacted and no ELF has been compiled or deployed in t
 Current repository location:
 
 ```text
-/home/bilal/git/ps5-athan
+~/git/ps5-athan
 \\wsl.localhost\Ubuntu\home\bilal\git\ps5-athan
 ```
 
@@ -76,7 +76,7 @@ Upstream checks establish only these limited facts:
 | [ps5-payload-dev/SDL](https://github.com/ps5-payload-dev/SDL) | Contains a PS5 SDL port | Audio mixing with games, background privileges or acceptable resource usage |
 | [ps5-payload-dev/shsrv](https://github.com/ps5-payload-dev/shsrv) | Describes a shell server for jailbroken PS5s | That shsrv is installed, required, or an appropriate runtime for this application |
 
-No current repository revision was pinned during documentation preparation. Do not interpret these findings as a firmware support matrix. Review source, upstream changes and licenses again when choosing exact versions.
+M0a now pins the SDK and a loader source reference in [tools/toolchain.lock](tools/toolchain.lock); see [the build record](docs/deployment/toolchain.md) for source evidence and licensing. The loader reference does not identify or replace the installed loader. These findings are not a firmware support matrix.
 
 ### Required compatibility experiments
 
@@ -274,7 +274,7 @@ For notifications test English, Arabic, diacritics, mixed Latin/Arabic text, lon
 
 ## 10. WSL setup and reproducible builds
 
-The project directory and a `.git` directory already exist at the location in section 2. Do not recreate or move the repository. Ubuntu/toolchain versions, SDK availability and build readiness have not yet been verified. The user must approve the application design before full implementation begins.
+The project directory and a `.git` directory already exist at the location in section 2. Do not recreate or move the repository. Ubuntu, compiler prerequisites and local SDK/sample build readiness were verified during M0a; current versions and repeatable commands are in [docs/deployment/toolchain.md](docs/deployment/toolchain.md). The user must approve the application design before full implementation begins.
 
 Keep SDK source/build directories separate from application source.
 
@@ -297,7 +297,7 @@ make ps5        # pinned SDK target -> build/ps5/athan.elf
 make package    # ELF, checksums, notices and matching documentation
 ```
 
-These targets do not exist yet. CI should test host logic and perform the cross-build when dependencies permit; it cannot establish physical-console compatibility. Record compiler version, SDK commit, source commit, dependency lock data and build command with every tested ELF.
+The proposed application targets above do not exist yet. The current bootstrap/feasibility Makefile implements `make toolchain`, `make sample`, `make heartbeat` and `make observer PID=<pid>` and `make audio-tone`, documented in [the toolchain guide](docs/deployment/toolchain.md). CI should test host logic and perform the cross-build when dependencies permit; it cannot establish physical-console compatibility. Record compiler version, SDK commit, source commit, dependency lock data and build command with every tested ELF.
 
 ## 11. Development milestones and exit criteria
 
@@ -383,7 +383,7 @@ Content records should include stable ID, Arabic text, optional transliteration/
 
 | Open item | Why it matters | Next resolution |
 |---|---|---|
-| Exact kstuff/loader builds and exploit chain | Firmware number alone is insufficient | Record versions/hashes before probes |
+| Exact console stack | kstuff-ng 1.03, WebKit autoloader 0.8.4 and Shadow Mount Plus 1.7 beta 12 are user-reported; bundled loader identity and hashes unknown | See [console setup](docs/compatibility/CONSOLE_SETUP.md); identify loader before interpreting probe results |
 | Background process/audio support | Core feasibility and architecture | C01, C02, C06 and C07 |
 | Writable storage path and semantics | Settings and duplicate ledger | C08 |
 | Named-timezone implementation | Offline DST correctness | Inspect SDK/platform; validate bundled-data option |
@@ -411,4 +411,18 @@ The immediate next milestone is [docs/FIRST_MILESTONE.md](docs/FIRST_MILESTONE.m
 - [PS5 SDL port](https://github.com/ps5-payload-dev/SDL), reviewed 4 December 2026 for existence of the port; background audio capability not established.
 - [shsrv](https://github.com/ps5-payload-dev/shsrv), reviewed 4 December 2026 for repository purpose; not selected as an application dependency.
 
-All detailed architecture, schema, API, milestones, policies and numeric acceptance targets in this reference are PROPOSED unless explicitly labeled otherwise. No hardware-verified compatibility result exists yet.
+All detailed architecture, schema, API, milestones, policies and numeric acceptance targets in this reference are PROPOSED unless explicitly labeled otherwise. The only physical-console result is the user-observed hello-world notification and responsiveness recorded in [C01 retry evidence](docs/compatibility/C01_RETRY_01.md). Full C01 lifecycle acceptance and other capability gates remain open.
+
+Latest feasibility evidence: [C02 heartbeat run](docs/compatibility/C02_HEARTBEAT_01.md) records one reported Lies of P launch/play/exit sequence with notifications and independently observed PID presence after sender disconnect. The final observer transfer timed out, leaving termination unverified. This is not full lifecycle acceptance or an audio result.
+
+Subsequent evidence supersedes the missing heartbeat-exit check: [C02 exit follow-up](docs/compatibility/C02_EXIT_RECOVERY.md) found PID 106 absent after a responsive-loader check. One short-run survival/termination result is established; the transfer stall's root cause remains unknown. The [C06 tone candidate](docs/compatibility/C06_AUDIO_PLAN.md) is cross-built and host-checked only, with no console playback yet.
+
+First audio console result: [C06 TV test](docs/compatibility/C06_TV_AUDIO_01.md) returned successful init/open/output/close and a completion notification, but the user heard no tone despite normal HDMI/TV audio at the same volume. Its PID was later independently absent. C06 audibility remains unmet; no gain escalation or replay was performed.
+
+Audio diagnosis update: [owned-stream gain/routing tests](docs/compatibility/C06_ROUTING_DIAGNOSTICS.md) found MAIN/BGM output=0, failed active-user open and rejected focus association. All diagnostic handles closed and PIDs were later absent; no samples played because no route was reported. No gain/routing fix is validated. See [proposed launch-model investigation](docs/decisions/AUDIO_LAUNCH_MODEL.md); it is not an approved redesign or a reduced-scope release.
+
+App-context feasibility update: user-authorized local preparation produced a [native media-app sound probe](docs/compatibility/NATIVE_AUDIO_APP.md), with deterministic artifact hashes and 46 host tests passing. No native title was installed or run on console. Plain-ELF audio remains unresolved; a new title's foreground audibility and game coexistence must be demonstrated before changing the application design.
+
+Native app hardware result: [test 01](docs/compatibility/NATIVE_AUDIO_APP_TEST_01.md) records collision-checked staging/automatic registration and user-observed audible tone plus normal closure/responsiveness. This advances foreground audio feasibility only. Game coexistence must be tested with timing/audio decoupled from rendering before any production helper architecture decision.
+
+Initial reminder scope (2026-12-05). The user accepts a system notification blip for the initial ELF version. Custom Athan recordings and the dedicated audio app are deferred. Audible toast delivery during gameplay is the next acceptance check.

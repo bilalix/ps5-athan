@@ -1,0 +1,18 @@
+{
+  "probe": "process-observer-148",
+  "sdk_commit": "6dfb63e80473652badecb1bbe56897a884fd0733",
+  "project_base_commit": "e0336c6ec52e93960d8bd1c44afd73c976ea8409",
+  "project_has_local_changes": true,
+  "compiler": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+  "artifact": "build/probes/process-observer-148/process-observer.elf",
+  "artifact_size_bytes": 137040,
+  "artifact_sha256": "01f7fa9c374c96050bd07ee9dbe4601d2a14a84cc25eb5d13271a433bc1d6279",
+  "inputs_sha256": {
+    "probes/process-observer/main.c": "f7f1b2f090018a16691ada6bd9868e7a689279bbe1e783ab3b8e840a07ee2dcd",
+    "tools/build-observer.sh": "cd72cad84bf39f3252efe51828c5fc803f678bbc28a790b12d06c5502ccb9ca3",
+    "tools/toolchain.lock": "e21922c38dd34959be4fe2d5feb796c5bbd6a1c549b3bb6436ca8272e58a5628",
+    "tools/llvm-packages.sha256": "367c9c4b1fd2b9540d503a682a1badef26822e081e8e8c4d90e78f7effb77a6a",
+    "tools/env.sh": "42800abeadc90d6a4bfa2513a528f63d3cb88ed8d89605201768803db43eb776",
+    "tools/record-probe-build.py": "b2ace850eeae37633d41e34eb8398c72e1b9f7dc111027b79686bd10a21b61f4"
+  }
+}

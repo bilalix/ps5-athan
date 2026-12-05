@@ -1,0 +1,22 @@
+{
+  "probe": "audio-focus",
+  "sdk_commit": "6dfb63e80473652badecb1bbe56897a884fd0733",
+  "project_base_commit": "e0336c6ec52e93960d8bd1c44afd73c976ea8409",
+  "project_has_local_changes": true,
+  "compiler": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+  "artifact": "build/probes/audio-focus/audio-focus.elf",
+  "artifact_size_bytes": 115336,
+  "artifact_sha256": "0cb0057dd094547f634b49d55c107e7a7217569facff1dd7e1a3368f4055dc2e",
+  "inputs_sha256": {
+    "probes/audio-focus/main.c": "a854bc126ffbcea1ab70eb4737bcded38e19f2154916ed9291a53ca0e00fa5ac",
+    "probes/audio-diagnostic/audio_diagnostic_api.h": "a5638dc0414ef7c082f556562b20d95b7706d99dbe08f9992fa7d26016babb05",
+    "probes/audio-tone/audio_api.h": "c90da79dc8dd0887a127357c4ddc929688b7613a4ecaec08b20abaebb681699c",
+    "probes/common/notify.h": "47381fad2d9e836746d6ca77fddaf59d2c1cc796e9b913d2de319878d1fe2524",
+    "tools/audio-diagnostic-reference.lock": "8e70edec9a45078e7f96f33f33929db8932e7570782b7459b6405049f9ed1eab",
+    "tools/build-audio-focus.sh": "e8cb5ab8c2f9c5fcad004d5a1a6f827d986b05d7307c782cf8e5040a698ae8c3",
+    "tools/toolchain.lock": "e21922c38dd34959be4fe2d5feb796c5bbd6a1c549b3bb6436ca8272e58a5628",
+    "tools/llvm-packages.sha256": "367c9c4b1fd2b9540d503a682a1badef26822e081e8e8c4d90e78f7effb77a6a",
+    "tools/env.sh": "42800abeadc90d6a4bfa2513a528f63d3cb88ed8d89605201768803db43eb776",
+    "tools/record-probe-build.py": "b2ace850eeae37633d41e34eb8398c72e1b9f7dc111027b79686bd10a21b61f4"
+  }
+}

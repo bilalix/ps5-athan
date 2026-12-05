@@ -1,0 +1,9 @@
+# Native-title feasibility toolchain, separate from the existing payload SDK.
+NATIVE_TEMPLATE_REV=00fa9f1688a7b331a8d8244ef423f4484370391a
+NINJA_VERSION=1.11.1-2
+NINJA_SHA256=6a17f76a0f75586f1292f6c61a9b07fd0dec963baf6a102b17673f601c6b323a
+# Upstream bootstrap verifies these SDK v0.42 and zlib 1.3.2 archives.
+NATIVE_SDK_SHA256=8cfbc7cd5811e719eb4f0c47eea668d3dc7b40bc8ab11c4a5031d40c23ec02da
+NATIVE_ZLIB_SHA256=bb329a0a2cd0274d05519d61c667c062e06990d72e125ee2dfa8de64f0119d16
+# Provisional local identity; collision check required before installation.
+NATIVE_TITLE_ID=PPSA97941

@@ -1,0 +1,13 @@
+# Local SDK, compiler, sources, downloads and generated artifacts
+/.local/
+/build/
+# Private runtime settings and credentials
+/config/local*.json
+.env
+.env.*
+*.pem
+*.key
+
+# Python validation caches
+__pycache__/
+*.pyc

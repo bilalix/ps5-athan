@@ -27,3 +27,57 @@ Pairing candidate: a short-lived code delivered through a validated console noti
 Date: 2026-12-04. Status: accepted (user request and private-visibility selection).
 
 Use bilalix/ps5-athan as a private GitHub repository and Ubuntu Git for the WSL filesystem. The user authorized committing and pushing the documentation work. Existing GitHub CLI authentication and credential configuration work; no account recreation is needed. WSL works through approved execution outside the restricted sandbox, so do not change system-wide security settings to address this observed failure. See DEVELOPMENT_WORKFLOW.md.
+
+## D004 — M0a project-local pinned C toolchain
+
+Date: 2026-12-04. Status: selected and locally validated within the authorized bootstrap work.
+
+Use SDK commit 6dfb63e80473652badecb1bbe56897a884fd0733, Ubuntu LLVM 18.1.3 packages version 1:18.1.3-1ubuntu1, and source reference elfldr commit 569a642092ede64a5fc15f5f859d810bc20fe6e3. Check package hashes before extraction; build and install under ignored .local/, with outputs under ignored build/. Use the SDK's real Makefiles/compiler wrappers and its unmodified hello-world sample.
+
+Rationale: Clang/LLD/llvm-config were absent, noninteractive sudo was unavailable, and a local setup avoids system changes. Inspected SDK source includes a 13.60 case but this is not physical-console evidence. The loader reference is not an installed-version claim. Do not run libcxx.sh or fetch C++ dependencies for this C-only milestone. Fresh isolated bootstrap and repeated local sample builds passed. Host runtime dependencies and build paths remain environmental inputs; this is not a hermetic build.
+
+Alternatives: a floating binary SDK release or arbitrary desktop compiler command would obscure inputs; system-wide package installation was unnecessary. Application architecture, audio backend, console execution and public distribution/license selection remain undecided. See deployment/toolchain.md and THIRD_PARTY_NOTICES.md.
+
+## D005 — Counted, bounded sender and independent exit evidence
+
+Date: 2026-12-04. Status: implemented and tested under the user's transfer-diagnosis authorization.
+
+Use counted 16 KiB sends with a 15-second total send deadline and explicit stage/queued-byte metadata, retaining a 5-second connect and 12-second receive bound. Do not retry automatically. Seven original sender regressions passed, and an eighth now covers safe audio-result parsing. Source framing matched the upstream loader; root cause of the earlier stall is unknown, not proven fixed by a longer timeout.
+
+Treat KERN_PROC_PID ESRCH as a missing-PID indication, then use a bounded process snapshot to exclude a visible matching zombie record before reporting ABSENT. An actual console snapshot found heartbeat PID 106 absent. This supplies termination evidence but not exit status, exact time or full resource accounting. See compatibility/C02_EXIT_RECOVERY.md.
+
+## D006 — Minimal native audio candidate for feasibility
+
+Date: 2026-12-04. Status: locally built and host-validated candidate, not a final application backend or console-validated capability.
+
+Use the native Init/Open/Output/Close interface documented by the pinned SDL audio source, with a minimal attributed adapter instead of installing/linking all SDL. Prepare a 48 kHz stereo 1 kHz sine, one second at peak 512/32767, 10 ms fades, one silent drain block and close. No global volume or route-control calls. Five sanitized host tests validate the actual sample-generation/cleanup code. Concrete artifact and limits are in compatibility/C06_AUDIO_PLAN.md. Console playback, game mixing and cancellation remain separate pending experiments.
+
+## D007 — Do not treat audio API success as routed playback
+
+Date: 2026-12-04. Status: evidence-backed feasibility constraint; launch-model options remain proposed.
+
+The requested silent-audio fix investigation added explicit per-owned-handle unity gain, state queries, MAIN/BGM ownership comparison and a routing-only focus association. Actual console results still show output 0, active-user open 0x80260011 and association 0x809b00ff. No diagnostic samples were played and both PIDs were independently absent. Tests/code are useful diagnostics, not an audible-playback fix.
+
+Keep Athan audio as an open requirement. Do not mark success, amplify blindly, inject into shell/game processes or downgrade scope based on these tests. Investigate an app-owned/registered helper only if the user accepts that feasibility branch; keep its game coexistence unproven until tested. See compatibility/C06_ROUTING_DIAGNOSTICS.md and decisions/AUDIO_LAUNCH_MODEL.md.
+
+## D008 — Native title experiment, separate local build contract
+
+Date: 2026-12-04. Status: user-authorized local feasibility build, not a production architecture decision or deployment approval.
+
+Use native-app-boilerplate 00fa9f1688a7b331a8d8244ef423f4484370391a, its verified SDK v0.42 archive/zlib 1.3.2 and generated runtime in an isolated ignored cache. Preserve the existing payload SDK. Build a provisional media title PPSA97941 with an original icon, no selection audio and no elevation/update helpers. Inspect active-user audio routing in this different process context, with one unchanged quiet waveform attempt and visible diagnostics. Do not grant capabilities by assumption from the media category.
+
+Retain the upstream renderer's menu-mediated closure because its source warns against return/exit; audio handle closure remains explicit. Do not claim the finite sound means a finite process. Collision/mount/upload/firmware checks are mandatory before deployment, and 13.60 remains untested. The output is a complete title folder/ZIP, not a raw loader ELF or retail package. Repeated local artifacts match and 46 host checks pass. See compatibility/NATIVE_AUDIO_APP.md.
+
+## D009 — Registered app foreground audio is validated; background remains a gate
+
+Date: 2026-12-04. Status: console-observed feasibility result after user-authorized staging/test.
+
+PPSA97941 passed installed-title/source collision checks, its four files were hash-verified on readback, ShadowMount registered it, and the user confirmed audible tone plus normal menu closure and continued normal PS5/audio behavior. Prospero Manager API reports 1.1 and ShadowMount reports 1.7beta12. The local app artifact is unchanged from the reviewed build. See compatibility/NATIVE_AUDIO_APP_TEST_01.md.
+
+This supports further app-context audio research, not a production helper design. Prepare a single delayed-tone test with audio timing independent of render callbacks before assessing game coexistence; a paused renderer is not enough evidence of audio permission failure. Do not use foreground sound to claim background Athan completion. No unchanged silent ELF retries or scope reduction are needed.
+
+## D010 — System notification blip for the initial ELF version
+
+Accepted by the user on 2026-12-05. Use an audible system toast as the initial reminder if it passes the gameplay test. Defer custom audio and the dedicated title path. A visible toast or successful API return alone is insufficient evidence of sound.
+
+On 2026-12-05 the baseline toast passed two separate active gameplay trials in Lies of P. Use this format for the scheduled-reminder design. See [single-toast results](compatibility/ELF_TOAST_GAMEPLAY_01.md#single-toast-repeatability).

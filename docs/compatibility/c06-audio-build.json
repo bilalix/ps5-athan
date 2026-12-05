@@ -1,0 +1,21 @@
+{
+  "probe": "audio-tone",
+  "sdk_commit": "6dfb63e80473652badecb1bbe56897a884fd0733",
+  "project_base_commit": "e0336c6ec52e93960d8bd1c44afd73c976ea8409",
+  "project_has_local_changes": true,
+  "compiler": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+  "artifact": "build/probes/audio-tone/audio-tone.elf",
+  "artifact_size_bytes": 115024,
+  "artifact_sha256": "dd9c36be69172a1f63a21e0268abe9788e5918bf25fbecb7234c70fe182bb658",
+  "inputs_sha256": {
+    "probes/audio-tone/main.c": "007ebceea05e228e6b7669cce33c9ed32f2ae61c81964b89fbdbd2b3d435dd82",
+    "probes/audio-tone/audio_api.h": "c90da79dc8dd0887a127357c4ddc929688b7613a4ecaec08b20abaebb681699c",
+    "probes/common/notify.h": "47381fad2d9e836746d6ca77fddaf59d2c1cc796e9b913d2de319878d1fe2524",
+    "tools/audio-reference.lock": "1b9823a085b55c3e3a600ebff19b67c059c986e4a6b2a69f3ec5581fca91a643",
+    "tools/build-audio-tone.sh": "c4eecdeb737952ef02ecdd59ef1e227ca2b82ecb0fe9b9b3622c20b48deeb30d",
+    "tools/toolchain.lock": "e21922c38dd34959be4fe2d5feb796c5bbd6a1c549b3bb6436ca8272e58a5628",
+    "tools/llvm-packages.sha256": "367c9c4b1fd2b9540d503a682a1badef26822e081e8e8c4d90e78f7effb77a6a",
+    "tools/env.sh": "42800abeadc90d6a4bfa2513a528f63d3cb88ed8d89605201768803db43eb776",
+    "tools/record-probe-build.py": "b2ace850eeae37633d41e34eb8398c72e1b9f7dc111027b79686bd10a21b61f4"
+  }
+}
