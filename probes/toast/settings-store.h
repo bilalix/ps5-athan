@@ -106,6 +106,30 @@ static int settings_load(int dir, struct settings *state) {
     return parse_settings(wire, state) ? 0 : -1;
 }
 
+static int replace_record(int dir, const char *temporary, const char *target,
+                          const char *wire, size_t length) {
+    int fd = openat(dir, temporary, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0600);
+    if (fd < 0)
+        return -1;
+    size_t offset = 0;
+    while (offset < length) {
+        ssize_t count = write(fd, wire + offset, length - offset);
+        if (count < 0 && errno == EINTR)
+            continue;
+        if (count <= 0)
+            break;
+        offset += (size_t)count;
+    }
+    bool ok = offset == length && fsync(fd) == 0;
+    if (close(fd) != 0)
+        ok = false;
+    if (!ok || renameat(dir, temporary, dir, target) != 0) {
+        (void)unlinkat(dir, temporary, 0);
+        return -1;
+    }
+    return fsync(dir) == 0 ? 0 : 1;
+}
+
 static int settings_save(int dir, const struct settings *state) {
     char wire[SETTINGS_MAX];
     int length = snprintf(wire, sizeof(wire), "%u|%s|%u|%s|%s|%s|%s|%s",
@@ -113,25 +137,6 @@ static int settings_save(int dir, const struct settings *state) {
         state->times[2], state->times[3], state->times[4]);
     if (length <= 0 || (size_t)length >= sizeof(wire))
         return -1;
-    int fd = openat(dir, "settings.tmp", O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0600);
-    if (fd < 0)
-        return -1;
-    size_t offset = 0;
-    while (offset < (size_t)length) {
-        ssize_t count = write(fd, wire + offset, (size_t)length - offset);
-        if (count < 0 && errno == EINTR)
-            continue;
-        if (count <= 0)
-            break;
-        offset += (size_t)count;
-    }
-    bool ok = offset == (size_t)length && fsync(fd) == 0;
-    if (close(fd) != 0)
-        ok = false;
-    if (!ok || renameat(dir, "settings.tmp", dir, ADHAN_SETTINGS_FILE) != 0) {
-        (void)unlinkat(dir, "settings.tmp", 0);
-        return -1;
-    }
-    return fsync(dir) == 0 ? 0 : 1;
+    return replace_record(dir, "settings.tmp", ADHAN_SETTINGS_FILE, wire, (size_t)length);
 }
 #endif

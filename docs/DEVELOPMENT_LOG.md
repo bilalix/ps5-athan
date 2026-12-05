@@ -387,3 +387,25 @@ With the user's approval, ran the standalone test. Four startup attempts reached
 ## 2026-12-05 — PS5 settings checkpoint
 
 The user requested a commit and push before scheduler integration. Included the installed icon verification, storage and settings probes, shared page, and console evidence. The first version remains a trusted-LAN page without pairing. All 55 host tests passed and the tested settings ELF checksum matched. Reviewed the staged file list, index and diff for private data and generated artifacts. Next link saved settings to the scheduler and Media tile.
+
+## 2026-12-05 — Manual prayer scheduler test build
+
+Added the native scheduler and durable reminder record, bounded timezone resource generator, next-reminder display, and matching Media launcher build mode. Updated the existing settings service and build tools. The cross-build and 55 host tests passed. Focused checks covered next event, grace/expiry, restart claim logic, a backward clock and daylight-saving transitions. The package is local and the service remains a three-minute trial. Next verify a scheduled popup and blip and no repeat after restart on the PS5.
+
+The user authorized the bounded trial, saved a near-future schedule on the PS5 and confirmed an automatic popup and blip. A fresh service process was started, and the saved claim matched the settings revision. Redacted timing checks showed the restart was outside the two-minute window. Updated compatibility and status. Next coordinate a faster restart before testing the packaged Media upgrade. No commit or push.
+
+## 2026-12-05 — Duplicate reminder after restart
+
+The user approved a controlled restart trial. The first temporary schedule missed because the development clock differed from the console clock. Restored the original settings and stopped the test. In the retry, chose the due time from the saved console scheduler timestamp. The first process reported one send and persisted its claim. The new process started inside the two-minute window, reported no repeat for 20 seconds and kept the claim unchanged. Restored and verified the user's original settings and stopped the service. Recorded the result and updated status. Next authorize and test the packaged Media launcher upgrade. No commit or push.
+
+## 2026-12-05 — Media tile scheduler integration
+
+The user authorized updating PPSA97943. Verified the exact unmounted title and backed up its previous launcher and service. Replaced only the two executable files and verified their hashes. The user confirmed that opening the tile showed the saved settings and next reminder without a TV code. A read-only check confirmed those states without recording prayer times. Updated compatibility and status. The installed service still ends after three minutes. Next verify a controlled long-running service with clean shutdown and gameplay coexistence. No commit or push.
+
+## 2026-12-05 — Long-running Adhan in gameplay
+
+Added the long-running build mode, launcher handshake and Stop Adhan control. Built the matching package. All 55 host tests and focused lifecycle checks passed. With approval, updated only the two executable files in PPSA97943 and verified readback. The user launched from Media and confirmed an automatic popup and blip during Demon's Souls. The listener remained reachable at 251 seconds, and the scheduled reminder claim persisted. Restored and verified original settings, sent the stop request, and confirmed the listener no longer accepted connections. Added the compatibility record and status. Exact exit status, extended runtime and rest mode remain unverified. No commit or push.
+
+## 2026-12-05 — Gameplay scheduler checkpoint
+
+The user requested a commit and push before extended lifecycle testing. Included the native scheduler, timezone generator, long-running Media build, Stop Adhan control and console evidence. All 55 host tests passed and the installed service build checksum matched. Reviewed the staged index and diff for private data and generated artifacts. Next run a longer active session, then check rest and resume separately.

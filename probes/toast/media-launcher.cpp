@@ -28,6 +28,11 @@ namespace {
 enum class Result { starting, ready, existing, loader_error, file_error, transfer_error, no_ready };
 std::atomic<Result> result{Result::starting};
 std::atomic<long> service_pid{0};
+#ifdef ADHAN_SERVICE_LAUNCHER
+constexpr int expected_duration = 0;
+#else
+constexpr int expected_duration = 180;
+#endif
 
 // The pinned template passes this SceNet address layout to its self-update loader.
 struct NetAddress {
@@ -88,7 +93,15 @@ bool find_service() {
     long pid = 0;
     int consumed = 0;
     if (std::strncmp(reply, "HTTP/1.1 200 OK\r\n", 17) != 0 || !body ||
-        std::sscanf(body + 4, "ATHAN_MEDIA_SERVICE_V1 pid=%ld%n", &pid, &consumed) != 1 ||
+        std::sscanf(body + 4,
+#ifdef ADHAN_SERVICE_LAUNCHER
+                    "ATHAN_MEDIA_SERVICE_V3 pid=%ld%n",
+#elif defined(ADHAN_SCHEDULE_LAUNCHER)
+                    "ATHAN_MEDIA_SERVICE_V2 pid=%ld%n",
+#else
+                    "ATHAN_MEDIA_SERVICE_V1 pid=%ld%n",
+#endif
+                    &pid, &consumed) != 1 ||
         pid <= 1 || std::strcmp(body + 4 + consumed, "\n") != 0)
         return false;
     service_pid.store(pid);
@@ -124,7 +137,7 @@ Result transfer_service(int program, int socket) {
     long pid = 0;
     int port = 0, duration = 0;
     if (std::sscanf(reply, "ATHAN_HTTP READY pid=%ld port=%d duration=%d", &pid, &port, &duration) == 3
-        && pid > 1 && port == 18080 && duration == 180) {
+        && pid > 1 && port == 18080 && duration == expected_duration) {
         service_pid.store(pid);
         return Result::ready;
     }
@@ -155,7 +168,13 @@ void *launch_service(void *) {
 void draw(ps5::demo::Canvas &canvas) noexcept {
     using ps5::demo::Color;
     canvas.clear(Color::background);
+#ifdef ADHAN_SERVICE_LAUNCHER
+    canvas.text(90, 65, "ADHAN", 8, Color::white);
+#elif defined(ADHAN_SCHEDULE_LAUNCHER)
+    canvas.text(90, 65, "ADHAN REMINDER TEST", 7, Color::white);
+#else
     canvas.text(90, 65, "PS5 ATHAN LAUNCH PROBE", 7, Color::white);
+#endif
     const Result current = result.load();
     switch (current) {
     case Result::starting: canvas.text(90, 190, "STARTING TEST SERVICE", 4, Color::cyan); break;
@@ -167,7 +186,11 @@ void draw(ps5::demo::Canvas &canvas) noexcept {
                       service_pid.load());
         canvas.text(90, 190, message, 4, Color::cyan);
         canvas.text(90, 270, "OPEN HTTP://<PS5 ADDRESS>:18080", 4, Color::white);
+#if defined(ADHAN_SCHEDULE_LAUNCHER) || defined(ADHAN_SERVICE_LAUNCHER)
+        canvas.text(90, 345, "SET PRAYER TIMES IN YOUR BROWSER", 4, Color::white);
+#else
         canvas.text(90, 345, "USE THE ORIGINAL TV CODE", 4, Color::white);
+#endif
         break;
     }
     case Result::loader_error: canvas.text(90, 190, "COULD NOT REACH ELF LOADER", 4, Color::white); break;

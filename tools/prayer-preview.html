@@ -67,6 +67,7 @@
   let revision;
   let lastDelivery;
   let settingsWire = false;
+  let nativeScheduling = false;
   let stopped = false;
 
   for (const name of names) {
@@ -96,7 +97,7 @@
       document.getElementById(id + '-time').value = prayer.time;
       document.getElementById(id + '-enabled').checked = prayer.enabled;
     }
-    next.textContent = config.next ?? (settingsWire ? 'Automatic reminders are off in this test' : 'No reminder scheduled');
+    next.textContent = config.next ?? (settingsWire && !nativeScheduling ? 'Automatic reminders are off in this test' : 'No reminder scheduled');
     save.disabled = false;
   }
 
@@ -144,7 +145,11 @@
   async function load() {
     const browser = await request('browser');
     settingsWire = browser.settingsWire === true;
-    if (settingsWire) document.querySelector('#mode').textContent = 'PS5 settings test · Saves to this console';
+    nativeScheduling = browser.scheduling === true;
+    if (settingsWire) document.querySelector('#mode').textContent = browser.persistentService
+      ? 'Saved on this PS5'
+      : nativeScheduling ? 'PS5 reminder test · Runs for three minutes' : 'PS5 settings test · Saves to this console';
+    if (browser.persistentService) stop.textContent = 'Stop Adhan';
     stop.hidden = !settingsWire;
     pairForm.hidden = browser.authenticated;
     form.hidden = !browser.authenticated;
@@ -190,7 +195,7 @@
   });
   load().catch(error => { next.textContent = error.message; });
   setInterval(async () => {
-    if (form.hidden || stopped || settingsWire) return;
+    if (form.hidden || stopped || (settingsWire && !nativeScheduling)) return;
     try {
       const [status, config] = await Promise.all([request('status'), request('config')]);
       next.textContent = config.next ?? 'No reminder scheduled';

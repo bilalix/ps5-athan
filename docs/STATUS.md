@@ -76,3 +76,7 @@ The [PS5 settings storage probe](compatibility/ADHAN_STORAGE_01.md) passed. A fr
 The [agreed first-version scope](decisions/PS5_SETTINGS_STORAGE.md) drops browser pairing. The local paired preview remains an experiment. Next serve the five-prayer page from the PS5, save settings in app-owned storage, and verify they survive a service restart.
 
 The [native settings page test](compatibility/ADHAN_SETTINGS_PREVIEW_01.md) passed on the PS5. The user saved a prayer time, heard the test blip, restarted the service, and confirmed their settings were still there. Next integrate the saved manual times with the scheduler and publish the settings service through the Media launch path.
+
+The [bounded native scheduler](compatibility/ADHAN_SCHEDULE_PREVIEW_01.md) delivered one automatic popup and blip on the PS5 and persisted the reminder claim. A controlled restart inside two minutes reported no repeat and preserved the claim. The original settings were restored. The updated Media tile now launches this test and shows the saved schedule without a TV code. Next replace the three-minute test limit with a controlled long-running service and verify gameplay coexistence and clean shutdown.
+
+The [long-running Adhan service](compatibility/ADHAN_LONG_SERVICE_01.md) is installed. It stayed reachable after more than four minutes and delivered an automatic popup and blip during Demon's Souls. The original settings were restored and the stop control closed the listener. Next verify extended runtime and the effect of rest mode before depending on unattended reminders.
