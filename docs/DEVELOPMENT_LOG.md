@@ -339,3 +339,25 @@ Added a loopback-only status response to probes/toast/http-preview.c and discove
 ## 2026-12-05 — Web preview and Media launcher checkpoint
 
 The user requested a checkpoint on the private experimental branch. Included the local prayer settings preview, console notification test, Media launcher and service discovery, and the compatibility records for those tests and the old probe removal. Verified private repository visibility and reran all 53 host tests successfully. Reviewed the staged index and diff for private addresses, credentials, local settings, raw records and binaries. Next design persistent prayer settings and reusable browser pairing.
+
+## 2026-12-05 — One-ELF Adhan installer
+
+The user clarified that running one ELF should set up the Media icon and asked for local preparation only. Added probes/toast/install-media.c and tools/build-adhan-installer.sh. Updated the launcher packaging, protocol allowlist, specification and project records. Built Adhan.elf with the existing launcher and service and a separate provisional Adhan title ID. Host simulation verified all five files, safe repeat and collision behavior, and rollback on metadata publish failure. All 53 host tests and final checksum and whitespace checks passed. No console contact, commit or push. Next wait for authorization, check for a title collision and test automatic registration.
+
+## 2026-12-05 — Media launch probe cleanup
+
+The user requested removal of PS5 Athan Launch Probe before testing the new installer. Verified the exact PPSA97942 title and five-file inventory. An initial unmount returned HTTP 409, the source-path delete returned HTTP 403, and a subsequent Prospero Manager deletion stayed queued. The user confirmed the app was closed and reported that large copies were underway. Cancelled only our queued deletion and completed the title-specific ShadowMount delete after checking it was unmounted. Verified five files removed and the Media entry absent after the final uninstall. The new installer remains local. Next wait for authorization to test it. No commit or push.
+
+## 2026-12-05 — One-ELF setup on the PS5
+
+The first read-only check could not reach the manager. After the user confirmed readiness, the collision check passed. Sent Adhan.elf once, received result 0, verified all five file hashes and confirmed automatic registration as Adhan (PPSA97943). The user opened the tile and confirmed the service started. The first reentry showed no ready reply. A full close and reopen restored the service and the browser reported Sent, but the user saw no popup and heard no blip. Updated status and compatibility notes. Next check notification presentation in a fresh run. No commit or push.
+
+In the fresh trial, the user returned to the PS5 home screen after opening Adhan and confirmed Sent, a popup and an audible blip from the browser test. No installer resend was needed. Updated status and the installer compatibility record. The earlier silent request and startup error remain unexplained. Next design persistent settings and reusable pairing.
+
+## 2026-12-05 — Adhan Media icon
+
+The user asked for an icon that represents the call to prayer. Added an original dawn mosque and minaret raster generator in tools/draw-adhan-icon.py and applied it only to the Adhan installer package. Inspected the rendered image and verified the rebuilt installer checksum and embedded PNG. The other four title files retained their tested hashes. No console contact, commit or push. Next refresh the installed icon when authorized and check the Media display.
+
+## 2026-12-05 — Adhan installer checkpoint
+
+The user requested a commit and push of the installer, console evidence, probe cleanup and revised icon to the private experimental branch. All 53 host tests passed and the local installer checksum matched. Reviewed the staged files and diff for private data and generated artifacts. The revised icon still needs a console refresh and visual confirmation. Next design persistent prayer settings and reusable browser pairing.

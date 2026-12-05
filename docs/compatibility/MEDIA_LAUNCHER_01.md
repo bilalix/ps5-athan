@@ -15,3 +15,7 @@ The user switched from the Media tile into active **Demon's Souls** gameplay and
 After the user authorized updating the closed test tile, confirmed the installed files matched the previous build and kept local backups. Replaced and read back only the two executable files. New launcher SHA-256 `555f423642d7ed1d92f38da1fac4d44ecddb7871db4fa6e61460c0742be11b20`. New service SHA-256 `a463dcde1d7a03ccdb41abbb3e64422c008ccd5d0e1d10d9752e69a4541758de`.
 
 The user fully closed and reopened the tile within the test window and confirmed SERVICE ALREADY RUNNING with the same PID. The original TV code still worked and the browser-triggered test produced a popup and blip. A follow-up GET received connection refused, confirming the one-shot listener was no longer accepting connections. The title remains installed. Exact process exit status was not observed.
+
+## Removal
+
+2026-12-05. The user requested removal before leaving. Matched the exact PPSA97942 Media title and its five-file source. The first unmount returned HTTP 409. After the user closed the app, its uninstall was accepted but the retained source was rediscovered. A source-path delete returned HTTP 403. Prospero Manager queued a deletion while large file transfers were underway. Cancelled only that queued probe deletion, then used ShadowMount's title-specific delete after verifying the title was unmounted. Job 2 completed with five of five files processed. Uninstalled the remaining registration and verified both the source folder and installed title were absent. The new Adhan ELF was not sent.

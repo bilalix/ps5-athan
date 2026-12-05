@@ -19,7 +19,7 @@ for label in ('main', 'bgm', 'user'):
     for field in DIAG_FIELDS:
         DIAG_PROTOCOL += (' ' + label + '_' + field + r'=-?\d+').encode('ascii')
 FOCUS_PROTOCOL = rb'ATHAN_AUDIO_FOCUS pid=\d+ init=-?\d+ focusrc=-?\d+ available=[01] handle=-?\d+ gain=-?\d+ s0=-?\d+ r0=\d+ attach=-?\d+ s1=-?\d+ r1=\d+ close=-?\d+'
-PROTOCOL = re.compile(rb'(?:ATHAN_C02(?: START pid=\d+ duration=180|_OBSERVER pid=\d+ state=(?:ABSENT|PRESENT|ZOMBIE|INVALID_RESPONSE|ERROR errno=\d+))|ATHAN_AUDIO pid=\d+ init=-?\d+ handle=-?\d+ output=-?\d+ close=-?\d+ frames=\d+|' + DIAG_PROTOCOL + rb'|' + FOCUS_PROTOCOL + rb'|ATHAN_TOAST rc=-?[0-9]+|ATHAN_TOAST_BATCH a=-?[0-9]+ b=-?[0-9]+|ATHAN_SCHEDULE (?:ARMED pid=\d+ run=\d+ delay=60|ERROR (?:signal|clock|log))|ATHAN_HTTP (?:READY pid=\d+ port=(?:8080|18080) duration=180|ERROR (?:listen|random|startup|(?:socket|bind|listen) errno=\d+)))')
+PROTOCOL = re.compile(rb'(?:ATHAN_C02(?: START pid=\d+ duration=180|_OBSERVER pid=\d+ state=(?:ABSENT|PRESENT|ZOMBIE|INVALID_RESPONSE|ERROR errno=\d+))|ATHAN_AUDIO pid=\d+ init=-?\d+ handle=-?\d+ output=-?\d+ close=-?\d+ frames=\d+|' + DIAG_PROTOCOL + rb'|' + FOCUS_PROTOCOL + rb'|ATHAN_TOAST rc=-?[0-9]+|ATHAN_TOAST_BATCH a=-?[0-9]+ b=-?[0-9]+|ATHAN_SCHEDULE (?:ARMED pid=\d+ run=\d+ delay=60|ERROR (?:signal|clock|log))|ADHAN_INSTALL result=-?[0-9]+|ATHAN_HTTP (?:READY pid=\d+ port=(?:8080|18080) duration=180|ERROR (?:listen|random|startup|(?:socket|bind|listen) errno=\d+)))')
 
 
 def load_payload(root, manifest_name):

@@ -241,7 +241,7 @@ Keep pairing credentials out of configuration exports and status responses. On f
 
 The [manual prayer settings design](docs/decisions/MANUAL_PRAYER_SETTINGS.md) proposes the first web milestone. It covers daily times, per-prayer toggles, an explicit timezone and the next reminder. The broader screens and endpoints below describe the longer-term design.
 
-The proposed [PS5 Athan Media tile](docs/decisions/MEDIA_LAUNCHER.md) gives the user a console entry point and the settings address. A launcher-to-service test will verify reminders can continue when the user leaves Media.
+The [Media tile](docs/decisions/MEDIA_LAUNCHER.md) gives the user a console entry point and the settings address. The chosen setup flow starts with one installer ELF that creates the title source. Opening the registered icon later starts or finds the service. The launcher-to-service path worked in gameplay. Automatic registration from the installer is awaiting a console test.
 
 Proposed address: `http://<PS5-IP>:8080`; 8080 is an application default to validate, while 9021 remains the existing loader port. Embed HTML/CSS/JavaScript and fonts needed for offline use. A responsive phone layout should support Arabic text with appropriate direction and shaping in the browser.
 
