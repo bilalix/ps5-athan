@@ -7,6 +7,7 @@ The [experimental baseline](history/compatibility/CONSOLE_SETUP.md) records one 
 | Notifications in games | The user saw and heard reminders during gameplay. See the [test log](history/DEVELOPMENT_LOG.md). |
 | Restart | Confirmed after a reboot, normal homebrew startup and opening Adhan. Automatic boot was not tested. |
 | Settings and dashboard | [Console records](history/compatibility/ADHAN_CITIES_01.md) cover search, bells, Back, theme changes and preserved records. |
+| Fresh installation | [Isolated PS5 test](compatibility/fresh-install.md) verified installation, first setup, manual and scheduled gameplay notifications, and removal. |
 | Current cleanup | See [current status](STATUS.md) for host and hardware verification. |
 
 The console clock was previously about two minutes ahead of the development PC. Measure the difference again for timed tests and use the console clock. Avoid publishing real settings or connection details.

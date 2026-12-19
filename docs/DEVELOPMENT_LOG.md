@@ -19,3 +19,13 @@ Backed up the working title executables and records, updated the two executables
 2026-12-19. Completed the requested gameplay check on the cleaned build. Measured a 163-second console lead and used console time for a temporary automatic Dhuhr. Confirmed the scheduler claim and send, and the player reported exactly one popup and blip. Stopped Adhan and verified byte-for-byte restoration of settings and history. Updated STATUS.md and compatibility/cleanup.md. Fresh installation remains unverified.
 
 2026-12-19. Prepared cody/prepare-main for the requested private push and replacement draft PR. Confirmed the private repository and reran all 19 host tests successfully. Keep the experimental branch and original draft available. Review CI and fresh installation evidence before merging.
+
+## 2026-12-19 — Fresh PS5 installation
+
+Tested the cleanup installer without replacing Adhan. Built an isolated variant from d9cb869 with a separate title, storage paths and port. Updated the installation guide, status, compatibility index and [test record](compatibility/fresh-install.md). The initial connection before launch was refused. Installation, first setup, dashboard, manual notification and one timed gameplay notification passed. The original six files and both records matched after testing. The test service is stopped. The test title remains installed. A fresh installation with the production ID was intentionally excluded. Next review the evidence for PR #2.
+
+## 2026-12-19 — Retire the test title and review PR #2
+
+Removed only Adhan Fresh Test and its two saved records. The first delete and unmount attempts reported a busy device. After the game closed, the second delete removed six files. A separate uninstall cleared the registration. Verified the test folders were absent and the original title, files and both records were intact. Updated STATUS.md, installation.md, compatibility.md and the [test evidence](compatibility/fresh-install.md).
+
+Reviewed the application diff, installer collision handling, scheduler records, documentation and CI scope. All 19 host tests passed again. The fresh test used an isolated identity. Network access still assumes a trusted LAN and distribution licensing remains a public release task. Next check CI on the documentation commit and wait for explicit merge approval.

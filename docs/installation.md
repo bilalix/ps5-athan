@@ -1,6 +1,6 @@
 # Installing and using Adhan
 
-This is an experimental build. Check [compatibility](compatibility.md) before using it. The last working console was updated in place. A fresh installation of the current package still needs physical verification.
+This is an experimental build. Check [compatibility](compatibility.md) before using it. The standard title was tested as an upgrade. A [fresh installation](compatibility/fresh-install.md) was tested on PS5 using a separate title ID, port and data folder.
 
 1. Follow the [build guide](development.md) or use a trusted build with its matching SHA256SUMS. Check the hash before transferring the file.
 2. Complete your normal homebrew setup. The tested workflow uses ShadowMount Plus and a running ELF loader. Use a trusted network.
@@ -14,4 +14,4 @@ After a full reboot, repeat your normal homebrew setup and open Adhan again. Use
 
 The installer accepts matching files and refuses a different title or build in the same folder. It does not update an existing installation. Keep the working copy until an upgrade has been verified. Never overwrite another title or delete the settings directory to resolve a conflict.
 
-Use **Reset setup** to clear your configuration. Reminder history remains to prevent repeats. A complete uninstall and a supported upgrade procedure still need testing. Stopping Adhan and resetting setup leave its files installed.
+Use **Reset setup** to clear your configuration. Reminder history remains to prevent repeats. Removal was verified for the isolated test title. A supported in-place upgrade procedure still needs testing. Stopping Adhan and resetting setup leave its files installed.
