@@ -33,7 +33,15 @@
           <option value="ar" lang="ar">العربية</option>
         </select>
       </label>
-      <button type="button" id="theme">Use light theme</button>
+      <button type="button" id="theme" data-label="Use light theme" aria-label="استخدام المظهر الفاتح">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <g class="sun">
+            <circle cx="12" cy="12" r="4.5"/>
+            <path d="M12 2v2 M12 20v2 M2 12h2 M20 12h2 M4.93 4.93l1.42 1.42 M17.65 17.65l1.42 1.42 M4.93 19.07l1.42-1.42 M17.65 6.35l1.42-1.42"/>
+          </g>
+          <path class="moon" d="M21 14A9.3 9.3 0 0 1 10 3a9.3 9.3 0 1 0 11 11Z"/>
+        </svg>
+      </button>
     </div>
   </header>
   <div class="next" aria-live="polite">

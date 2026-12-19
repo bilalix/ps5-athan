@@ -1,5 +1,7 @@
 # PS5 Adhan
 
+[العربية](#arabic) · [English](#try-it)
+
 Adhan is an experimental offline prayer reminder app for homebrew-enabled PS5 consoles. Open Adhan from Media, choose your city and check the five prayer times. While you play, a PS5 notification and a short sound announce each enabled prayer.
 
 ![Arabic dashboard with sample times](docs/design/dashboard.png)
@@ -22,6 +24,28 @@ make preview
 Open http://127.0.0.1:8080/ for a local preview. Notifications are simulated. For a PS5 build, run `make setup` once, then `make package`. The output is `dist/Adhan.elf`. No build target contacts the console.
 
 **Use the PS5 service only on a trusted local network.** Anyone who can reach its settings page can read and change settings. Start it manually after homebrew setup. Full Adhan audio and automatic startup remain future work.
+
+<a id="arabic"></a>
+<div dir="rtl" lang="ar">
+
+## أذان على بلايستيشن 5
+
+يذكّرك تطبيق **أذان** بمواقيت الصلوات الخمس بإشعار وصوت قصير أثناء اللعب. يحسب التطبيق المواقيت دون اتصال بالإنترنت، ويمكنك أيضًا ضبطها يدويًا. لا يشغّل التطبيق الأذان كاملًا حاليًا.
+
+### البدء
+
+1. بعد تشغيل بيئة التطبيقات المنزلية، تأكّد من تشغيل <bdi>ShadowMount Plus</bdi> ومحمّل ملفات <bdi>ELF</bdi>. شغّل ملف <bdi>Adhan.elf</bdi> مرة واحدة للتثبيت.
+2. افتح **أذان** من قسم الوسائط، وابحث عن مدينتك واخترها. راجع المواقيت وقارنها بمواقيت مسجدك قبل اختيار **بدء التذكيرات**.
+3. اختر **اختبار الإشعار** للتأكد من ظهور التنبيه وسماع صوته. اضغط على رمز الجرس بجانب أي صلاة لتفعيل تذكيرها أو إيقافه.
+4. اضغط على الشمس لاختيار المظهر الفاتح، أو على الهلال للعودة إلى المظهر الداكن. يمكنك تغيير اللغة من أعلى الصفحة.
+
+يمكنك إغلاق نافذة المتصفح ومتابعة اللعب. بعد كل إعادة تشغيل للجهاز، شغّل بيئة التطبيقات المنزلية ثم افتح **أذان** من جديد.
+
+**استخدم التطبيق على شبكة محلية موثوقة فقط.** يمكن لأي شخص يستطيع الوصول إلى صفحة الإعدادات الاطّلاع عليها وتعديلها.
+
+[دليل التثبيت بالإنجليزية](docs/installation.md) · [الأجهزة والإصدارات التي اختبرناها](docs/compatibility.md)
+
+</div>
 
 ## Project reference
 

@@ -146,6 +146,10 @@
   button { min-height: 2.65rem; border: 1px solid var(--accent); border-radius: .45rem; padding: .45rem .85rem; cursor: pointer; }
   button[type="submit"] { background: var(--accent); color: var(--accent-text); }
   button[type="button"] { background: var(--surface); color: var(--accent); }
+  #theme { display: inline-flex; align-items: center; justify-content: center; width: 2.65rem; padding: 0; }
+  #theme svg { width: 1.5rem; height: 1.5rem; pointer-events: none; }
+  #theme .moon, :root[data-theme="light"] #theme .sun { display: none; }
+  :root[data-theme="light"] #theme .moon { display: inline; }
   button:disabled { opacity: .5; cursor: default; }
   #feedback { min-height: 1.4rem; margin: .75rem 0 0; }
   #preview { display: block; margin-top: .7rem; color: var(--secondary); }

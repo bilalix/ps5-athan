@@ -11,3 +11,7 @@ Used the existing PPSA97943 installation on the [previously documented console](
 Opened Adhan from Media. The user confirmed saved settings, next reminder and a popup with sound from Test notification. The running service returned the exact packaged page, configuration and valid status JSON. A raw mixed-case Cambridge query returned zero results. Repeating with lowercase as sent by the dashboard returned nine rows. Fresh installation remains untested on this build.
 
 During active gameplay, the console clock measured 163 seconds ahead of the host. A synthetic location produced one automatic Dhuhr reminder due 70 seconds after saving. The service reported delivery and recorded the claim. The player confirmed one popup and one blip. Stopped Adhan and verified both restored records against the private snapshot. Reopen from Media to resume reminders.
+
+## 2026-12-19 — Theme button update
+
+On the same installation, verified the previous six files and backed up the service and records privately. Stopped the running service and replaced only athan-service.elf. Readback matched SHA-256 5e0b5547f127140e227ce213c45b5ca2ccc83cf99f6c93c4b26334f61e46747d. Settings and reminder history were unchanged. The icon checks ran in host Chrome. Reopen the tile to resume reminders and verify both themes on the TV.

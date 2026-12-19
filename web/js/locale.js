@@ -51,7 +51,8 @@
   const theme = document.querySelector('#theme');
   function selectTheme(value) {
     root.dataset.theme = value;
-    setText(theme, value === 'light' ? 'Use dark theme' : 'Use light theme');
+    theme.dataset.label = value === 'light' ? 'Use dark theme' : 'Use light theme';
+    theme.setAttribute('aria-label', translate(theme.dataset.label));
   }
   selectTheme(root.dataset.theme === 'light' ? 'light' : 'dark');
   theme.addEventListener('click', () => {

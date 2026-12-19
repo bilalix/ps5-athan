@@ -29,3 +29,9 @@ Tested the cleanup installer without replacing Adhan. Built an isolated variant 
 Removed only Adhan Fresh Test and its two saved records. The first delete and unmount attempts reported a busy device. After the game closed, the second delete removed six files. A separate uninstall cleared the registration. Verified the test folders were absent and the original title, files and both records were intact. Updated STATUS.md, installation.md, compatibility.md and the [test evidence](compatibility/fresh-install.md).
 
 Reviewed the application diff, installer collision handling, scheduler records, documentation and CI scope. All 19 host tests passed again. The fresh test used an isolated identity. Network access still assumes a trusted LAN and distribution licensing remains a public release task. Next check CI on the documentation commit and wait for explicit merge approval.
+
+## 2026-12-19 — Arabic quick start and theme icons
+
+Added Arabic setup and usage instructions to README.md. Updated PROJECT_SPEC.md, web/index.html, web/css/styles.css and web/js/locale.js to show a sun for switching to light mode and a crescent for switching to dark mode. Retained translated accessible labels. Extended tests/dashboard.js. All 19 host tests, the Chrome fixture, package checksum and link checks passed. Verified the [service update](compatibility/cleanup.md) and unchanged records. Next reopen Adhan and confirm the icons on TV.
+
+2026-12-19. Prepared the Arabic README and theme switch for the requested push to cody/prepare-main and updated STATUS.md. All 19 host tests passed again. Check CI on PR #2 and keep the draft open pending approval. TV appearance remains unconfirmed.
