@@ -47,3 +47,7 @@ Added the [roadmap](ROADMAP.md) and linked it from both languages in README.md, 
 ## 2026-12-19 — Prepare 0.9.0-beta
 
 Updated VERSION, the changelog, English and Arabic README sections, project specification, installation guide, status and decision log. Corrected the fresh-install note and retained earlier PS5 evidence under its original version. All 19 host tests passed. The package checksum matched the previous build and the installer manifest recorded the new VERSION hash. Documentation links passed. No new hardware test or public release was performed. Next verify CI and confirm the theme icons on TV.
+
+## 2026-12-19 — Update GitHub Actions checkout
+
+The post-merge run passed with a Node.js 20 deprecation warning. Updated .github/workflows/ci.yml to actions/checkout@v6 and verified its action metadata selects Node.js 24. Read-only permissions and disabled credential persistence are unchanged. All 19 local host tests passed. This workflow-only change requires no console deployment. Verify the main push run, including the browser test, logs and annotations.
