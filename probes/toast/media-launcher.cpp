@@ -9,6 +9,7 @@
 #include <cstring>
 #include <fcntl.h>
 #include <pthread.h>
+#include <time.h>
 
 extern "C" {
 int sceKernelOpen(const char *, int, unsigned int);
@@ -22,12 +23,30 @@ int sceNetRecv(int, void *, size_t, int);
 int sceNetSetsockopt(int, int, int, const void *, uint32_t);
 int scePthreadCreate(pthread_t *, const pthread_attr_t *, void *(*)(void *), void *, const char *);
 int scePthreadDetach(pthread_t);
+#ifdef ADHAN_BROWSER_LAUNCHER
+int sceUserServiceInitialize(void *);
+int sceUserServiceTerminate();
+int sceSystemServiceLaunchWebBrowser(const char *, void *);
+#ifdef ADHAN_QUIET_LAUNCHER
+int sceSystemServiceHideSplashScreen();
+#endif
+#ifdef ADHAN_MENU_OVERLAY
+int sceSystemServiceLoadExec(const char *, const char **);
+#endif
+#endif
 }
 
 namespace {
 enum class Result { starting, ready, existing, loader_error, file_error, transfer_error, no_ready };
 std::atomic<Result> result{Result::starting};
 std::atomic<long> service_pid{0};
+#ifdef ADHAN_BROWSER_LAUNCHER
+#ifndef ADHAN_QUIET_LAUNCHER
+std::atomic<bool> frame_ready{false};
+#endif
+std::atomic<bool> browser_requested{false};
+std::atomic<int> browser_result{0};
+#endif
 #ifdef ADHAN_SERVICE_LAUNCHER
 constexpr int expected_duration = 0;
 #else
@@ -111,7 +130,7 @@ bool find_service() {
 Result transfer_service(int program, int socket) {
     unsigned char buffer[8192];
     size_t sent = 0;
-    constexpr size_t max_size = 256 * 1024;
+    constexpr size_t max_size = 512 * 1024;
     for (;;) {
         const auto count = sceKernelRead(program, buffer, sizeof(buffer));
         if (count == 0)
@@ -144,9 +163,30 @@ Result transfer_service(int program, int socket) {
     return Result::no_ready;
 }
 
+void show_result(Result outcome) {
+    result.store(outcome);
+#ifdef ADHAN_BROWSER_LAUNCHER
+    if (outcome != Result::ready && outcome != Result::existing)
+        return;
+#ifndef ADHAN_QUIET_LAUNCHER
+    // Wait briefly for the launcher to present before asking the shell to open the browser.
+    for (int i = 0; i < 40 && !frame_ready.load(); ++i) {
+        const timespec pause{0, 100000000};
+        (void)nanosleep(&pause, nullptr);
+    }
+#endif
+    const int initialized = sceUserServiceInitialize(nullptr);
+    const int rc = sceSystemServiceLaunchWebBrowser("http://127.0.0.1:18080/", nullptr);
+    browser_result.store(rc);
+    browser_requested.store(true);
+    if (initialized == 0)
+        (void)sceUserServiceTerminate();
+#endif
+}
+
 void *launch_service(void *) {
     if (find_service()) {
-        result.store(Result::existing);
+        show_result(Result::existing);
         return nullptr;
     }
     int file = sceKernelOpen("/app0/athan-service.elf", O_RDONLY, 0);
@@ -161,13 +201,18 @@ void *launch_service(void *) {
     sceKernelClose(file);
     if (outcome == Result::no_ready && find_service())
         outcome = Result::existing;
-    result.store(outcome);
+    show_result(outcome);
     return nullptr;
 }
 
 void draw(ps5::demo::Canvas &canvas) noexcept {
     using ps5::demo::Color;
     canvas.clear(Color::background);
+#if defined(ADHAN_BROWSER_LAUNCHER) && !defined(ADHAN_QUIET_LAUNCHER)
+    static unsigned initial_frames = 0;
+    if (initial_frames < 3 && ++initial_frames == 3)
+        frame_ready.store(true);
+#endif
 #ifdef ADHAN_SERVICE_LAUNCHER
     canvas.text(90, 65, "ADHAN", 8, Color::white);
 #elif defined(ADHAN_SCHEDULE_LAUNCHER)
@@ -186,7 +231,16 @@ void draw(ps5::demo::Canvas &canvas) noexcept {
                       service_pid.load());
         canvas.text(90, 190, message, 4, Color::cyan);
         canvas.text(90, 270, "OPEN HTTP://<PS5 ADDRESS>:18080", 4, Color::white);
-#if defined(ADHAN_SCHEDULE_LAUNCHER) || defined(ADHAN_SERVICE_LAUNCHER)
+#if defined(ADHAN_BROWSER_LAUNCHER)
+        if (!browser_requested.load()) {
+            canvas.text(90, 345, "OPENING PS5 SETTINGS PAGE", 4, Color::white);
+        } else if (browser_result.load() != 0) {
+            char error[80];
+            std::snprintf(error, sizeof(error), "PS5 BROWSER ERROR %08X",
+                          static_cast<unsigned>(browser_result.load()));
+            canvas.text(90, 345, error, 4, Color::white);
+        }
+#elif defined(ADHAN_SCHEDULE_LAUNCHER) || defined(ADHAN_SERVICE_LAUNCHER)
         canvas.text(90, 345, "SET PRAYER TIMES IN YOUR BROWSER", 4, Color::white);
 #else
         canvas.text(90, 345, "USE THE ORIGINAL TV CODE", 4, Color::white);
@@ -202,10 +256,28 @@ void draw(ps5::demo::Canvas &canvas) noexcept {
 }
 
 int main() {
+#ifdef ADHAN_QUIET_LAUNCHER
+    (void)sceSystemServiceHideSplashScreen();
+    (void)launch_service(nullptr);
+    if (browser_requested.load() && browser_result.load() == 0) {
+#ifdef ADHAN_MENU_OVERLAY
+        // Give the shell time to take focus before ending this launcher.
+        const timespec handoff{0, 750000000};
+        (void)nanosleep(&handoff, nullptr);
+        (void)sceSystemServiceLoadExec("exit", nullptr);
+#endif
+        // Keep the title available for normal PS5 menu closure, with no video surface.
+        for (;;) {
+            const timespec pause{60, 0};
+            (void)nanosleep(&pause, nullptr);
+        }
+    }
+#else
     pthread_t worker{};
     if (scePthreadCreate(&worker, nullptr, launch_service, nullptr, "athan-launch") != 0)
         result.store(Result::loader_error);
     else
         (void)scePthreadDetach(worker);
+#endif
     ps5::demo::run_frames(draw, "PS5 Athan launch probe");
 }

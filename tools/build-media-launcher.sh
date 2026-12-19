@@ -16,12 +16,15 @@ case "${1:-probe}" in
         SERVICE_MODE=schedule-preview
         SERVICE_PATH=build/probes/adhan-schedule-preview/toast.elf
         ;;
-    service)
+    service|browser|quiet-browser|menu-overlay)
         TITLE=PPSA97943; NAME='Adhan'; SUFFIX=ADHANINSTALL0001; OUT="$ROOT/build/adhan-service-title"
         SERVICE_MODE=adhan-service
         SERVICE_PATH=build/probes/adhan-service/toast.elf
+        if [[ $1 == browser ]]; then OUT="$ROOT/build/adhan-browser-title"; fi
+        if [[ $1 == quiet-browser ]]; then OUT="$ROOT/build/adhan-quiet-browser-title"; fi
+        if [[ $1 == menu-overlay ]]; then OUT="$ROOT/build/adhan-menu-overlay-title"; fi
         ;;
-    *) printf 'Usage: %s [probe|installer|scheduler|service]\n' "$0" >&2; exit 2 ;;
+    *) printf 'Usage: %s [probe|installer|scheduler|service|browser|quiet-browser|menu-overlay]\n' "$0" >&2; exit 2 ;;
 esac
 [[ $(git -C "$TEMPLATE" rev-parse HEAD) == "$NATIVE_TEMPLATE_REV" ]]
 git -C "$TEMPLATE" diff --quiet HEAD --
@@ -31,7 +34,7 @@ export USE_CCACHE=0 BUILD_JOBS=2
 mkdir -p "$OUT"
 bash tools/build-toast.sh "$SERVICE_MODE"
 python3 tools/stage-native-audio.py
-python3 - "$TITLE" "$NAME" "$SUFFIX" "$SERVICE_PATH" "$SERVICE_MODE" <<'PY'
+python3 - "$TITLE" "$NAME" "$SUFFIX" "$SERVICE_PATH" "$SERVICE_MODE" "${1:-probe}" <<'PY'
 import json
 from pathlib import Path
 import shutil
@@ -45,7 +48,12 @@ shutil.copyfile("probes/toast/media-launcher.cpp", stage / "src/main.cpp")
 if sys.argv[5] in ("schedule-preview", "adhan-service"):
     main = stage / "src/main.cpp"
     mode = "SERVICE" if sys.argv[5] == "adhan-service" else "SCHEDULE"
-    main.write_text(f"#define ADHAN_{mode}_LAUNCHER 1\n" + main.read_text())
+    browser = "#define ADHAN_BROWSER_LAUNCHER 1\n" if sys.argv[6] in ("browser", "quiet-browser", "menu-overlay") else ""
+    if sys.argv[6] in ("quiet-browser", "menu-overlay"):
+        browser += "#define ADHAN_QUIET_LAUNCHER 1\n"
+    if sys.argv[6] == "menu-overlay":
+        browser += "#define ADHAN_MENU_OVERLAY 1\n"
+    main.write_text(f"#define ADHAN_{mode}_LAUNCHER 1\n" + browser + main.read_text())
 for name in ("demo_renderer.cpp", "demo_renderer.hpp", "frame_submission.hpp"):
     shutil.copyfile(template / "src" / name, stage / "src" / name)
 shutil.copyfile(template / "probe_inputs/sce_sys/icon0.png", stage / "sce_sys/icon0.png")
@@ -80,7 +88,7 @@ files = {"eboot.bin", "sce_module/libc.prx", "sce_sys/param.json",
          "sce_sys/icon0.png", "athan-service.elf"}
 assert {str(path.relative_to(source)) for path in source.rglob("*") if path.is_file()} == files
 assert (source / "eboot.bin").read_bytes()[:4] == bytes.fromhex("4f153d1d")
-assert (source / "athan-service.elf").stat().st_size <= 256 * 1024
+assert (source / "athan-service.elf").stat().st_size <= 512 * 1024
 assert (source / "athan-service.elf").read_bytes() == Path(sys.argv[3]).read_bytes()
 param = json.loads((source / "sce_sys/param.json").read_text())
 assert param["titleId"] == source.name and param["applicationCategoryType"] == 65536
@@ -88,6 +96,9 @@ private = Path(".local/private/console.json")
 if private.is_file():
     host = json.loads(private.read_text())["host"].encode()
     assert all(host not in (source / name).read_bytes() for name in files)
+if out.name == "adhan-menu-overlay-title":
+    shutil.copyfile("tools/cities.tsv", source / "cities.tsv")
+    files.add("cities.tsv")
 app = out / source.name
 if app.exists():
     assert {str(path.relative_to(app)) for path in app.rglob("*") if path.is_file()} <= files

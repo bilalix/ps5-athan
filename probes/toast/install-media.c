@@ -1,23 +1,36 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include <errno.h>
+#include <stdbool.h>
 #include <fcntl.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#ifndef ADHAN_WEB_SHORTCUT
 #include "../common/toast.h"
+#endif
 
 #ifndef ADHAN_HOME
 #define ADHAN_HOME "/data/homebrew"
 #endif
 
+#ifdef ADHAN_WEB_SHORTCUT
+#include <dlfcn.h>
+#define TITLE "ADHN97943"
+#define FILES(X) \
+    X(icon, "sce_sys/", "icon0.png") \
+    X(metadata, "sce_sys/", "param.json")
+#else
 #define TITLE "PPSA97943"
 #define FILES(X) \
     X(launcher, "", "eboot.bin") \
     X(service, "", "athan-service.elf") \
+    X(catalog, "", "cities.tsv") \
     X(runtime, "sce_module/", "libc.prx") \
     X(icon, "sce_sys/", "icon0.png") \
     X(metadata, "sce_sys/", "param.json")
+#endif
 #define DECLARE(symbol, directory, file) \
     extern const unsigned char symbol##_start[], symbol##_end[];
 FILES(DECLARE)
@@ -103,18 +116,23 @@ static int install_title(void) {
                 result = -2;
     } else {
         bool system = fchmod(base, 0777) == 0 && mkdirat(base, "sce_sys", 0777) == 0;
-        bool module = system && mkdirat(base, "sce_module", 0777) == 0;
+        bool ready = system && fchmodat(base, "sce_sys", 0777, 0) == 0;
+#ifndef ADHAN_WEB_SHORTCUT
+        bool module = ready && mkdirat(base, "sce_module", 0777) == 0;
+        ready = module && fchmodat(base, "sce_module", 0777, 0) == 0;
+#endif
         size_t written = 0;
-        if (module && fchmodat(base, "sce_sys", 0777, 0) == 0 &&
-            fchmodat(base, "sce_module", 0777, 0) == 0) {
+        if (ready) {
             while (written < count && write_file(base, written) == 0)
                 ++written;
         }
         if (written != count) {
             while (written > 0)
                 (void)unlinkat(base, files[--written].path, 0);
+#ifndef ADHAN_WEB_SHORTCUT
             if (module)
                 (void)unlinkat(base, "sce_module", AT_REMOVEDIR);
+#endif
             if (system)
                 (void)unlinkat(base, "sce_sys", AT_REMOVEDIR);
             (void)unlinkat(home, TITLE, AT_REMOVEDIR);
@@ -127,6 +145,31 @@ static int install_title(void) {
 }
 
 int main(void) {
+#ifdef ADHAN_WEB_SHORTCUT
+    static const char entered[] = "ADHAN_SHORTCUT_STAGE main\n";
+    (void)write(STDOUT_FILENO, entered, sizeof(entered) - 1);
+    int (*initialize)(void) = dlsym(RTLD_DEFAULT, "sceAppInstUtilInitialize");
+    int (*register_title)(const char *, const char *, void *) =
+        dlsym(RTLD_DEFAULT, "sceAppInstUtilAppInstallTitleDir");
+    int result = -4;
+    if (initialize && register_title) {
+        static const char resolved[] = "ADHAN_SHORTCUT_STAGE resolved\n";
+        (void)write(STDOUT_FILENO, resolved, sizeof(resolved) - 1);
+        result = initialize();
+        if (result == 0) {
+            static const char initialized[] = "ADHAN_SHORTCUT_STAGE initialized\n";
+            (void)write(STDOUT_FILENO, initialized, sizeof(initialized) - 1);
+            result = install_title();
+            if (result >= 0) {
+                static const char registering[] = "ADHAN_SHORTCUT_STAGE registering\n";
+                (void)write(STDOUT_FILENO, registering, sizeof(registering) - 1);
+                result = register_title(TITLE, ADHAN_HOME "/", NULL);
+            }
+        }
+    }
+    printf("ADHAN_SHORTCUT result=%d\n", result);
+    return result != 0;
+#else
     int result = install_title();
     const char *label = result == 0 ? "Adhan files are ready. Check Media." :
         result == 1 ? "Adhan files are already present. Check Media." :
@@ -136,4 +179,5 @@ int main(void) {
     fflush(stdout);
     (void)send_toast(label, "", 7);
     return result < 0 ? 1 : 0;
+#endif
 }

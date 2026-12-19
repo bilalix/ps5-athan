@@ -1,131 +1,1454 @@
 <!doctype html>
-<html lang="en">
+<html lang="ar" dir="rtl">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prayer reminders</title>
+<script>
+  try {
+    if (localStorage.getItem('adhan-language') === 'en') {
+      document.documentElement.lang = 'en';
+      document.documentElement.dir = 'ltr';
+    }
+    if (localStorage.getItem('adhan-theme') === 'light') document.documentElement.dataset.theme = 'light';
+  } catch { /* The default remains available without browser storage. */ }
+</script>
 <style>
-  :root { color-scheme: light; font-family: system-ui, sans-serif; color: #18312b; background: #f3f5f0; }
+  :root {
+    color-scheme: dark;
+    --background: #071e1b;
+    --surface: #10312c;
+    --input: #0b2824;
+    --highlight: #1a483d;
+    --text: #fbf4df;
+    --secondary: #b8d3c7;
+    --divider: #33594d;
+    --control-border: #668e7d;
+    --accent: #eac77c;
+    --accent-text: #13251c;
+    --gold: #eac77c;
+    --pattern-opacity: .05;
+    --scrim: rgba(7, 30, 27, .82);
+    font: 118.75%/1.4 system-ui, sans-serif;
+    color: var(--text);
+    background: var(--background);
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --background: #f6efdc;
+    --surface: #fffcf3;
+    --input: #fffef9;
+    --highlight: #f7e7be;
+    --text: #10312c;
+    --secondary: #405e54;
+    --divider: #d9cba9;
+    --control-border: #748579;
+    --accent: #115746;
+    --accent-text: #fffcf3;
+    --gold: #805510;
+    --pattern-opacity: .08;
+    --scrim: rgba(7, 30, 27, .58);
+  }
   body { margin: 0; }
-  main { max-width: 34rem; margin: 6vh auto; padding: 1.25rem; }
-  h1 { font-size: clamp(2rem, 7vw, 3rem); letter-spacing: -.05em; margin: 0 0 .25rem; }
+  .mihrab-pattern {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; color: var(--gold); opacity: var(--pattern-opacity);
+  }
+  main { position: relative; }
+  main { max-width: 34rem; margin: 0 auto; padding: clamp(.8rem, 2vw, 1.45rem); }
+  h1 { font-size: clamp(2rem, 7vw, 3rem); letter-spacing: -.025em; margin: 0 0 .25rem; }
   p { margin: .4rem 0 1.2rem; }
-  .panel { background: #fff; border: 1px solid #dce6dd; border-radius: 1rem; padding: 1rem; }
-  .next { background: #e3f0e6; padding: .85rem; border-radius: .65rem; }
-  .next strong { display: block; margin-bottom: .2rem; }
-  .row { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: .65rem; padding: .6rem 0; border-bottom: 1px solid #e1e8e2; }
+  .panel { background: var(--surface); border: 1px solid var(--divider); border-radius: 1rem; padding: 1rem; }
+  .next {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .8rem;
+    margin: .65rem 0 .7rem; padding: .55rem .85rem; background: var(--highlight);
+    border-radius: .7rem; border-inline-start: .2rem solid var(--accent);
+  }
+  #next { font-weight: 600; }
+  #service-status { flex-basis: 100%; color: var(--secondary); }
+  .next strong { color: var(--secondary); font-size: .82rem; }
+  .row { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: .65rem; padding: .38rem 0; border-bottom: 1px solid var(--divider); }
   input, button { font: inherit; }
-  input[type="time"], input[type="text"] { min-height: 2.5rem; padding: 0 .4rem; border: 1px solid #83988a; border-radius: .4rem; color: inherit; }
-  #timezone { display: block; width: min(100%, 20rem); box-sizing: border-box; margin: .35rem 0 1rem; }
-  .actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1rem; }
-  button { min-height: 2.65rem; border: 1px solid #245743; border-radius: .45rem; padding: .45rem .85rem; cursor: pointer; }
-  button[type="submit"] { background: #245743; color: white; }
-  button[type="button"] { background: white; color: #245743; }
+  input[type="checkbox"] { accent-color: var(--accent); }
+  input[type="time"], input[type="text"] { background: var(--input); }
+  .page-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem .85rem; }
+  .page-heading .field { font-size: .85rem; }
+  .page-controls { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem; }
+  [dir="rtl"] h1 { letter-spacing: normal; }
+  #timezone-fields[hidden], #custom-timezone[hidden] { display: none; }
+  #city-timezone { margin: 0; color: var(--secondary); }
+  #mode { color: var(--secondary); font-size: .8rem; text-align: center; margin: .75rem 0 0; }
+  input[type="time"], input[type="text"] { min-height: 2.5rem; padding: 0 .4rem; border: 1px solid var(--control-border); border-radius: .4rem; color: inherit; }
+  .settings-layout, .calculation, .fields { display: grid; gap: .65rem; }
+  .settings-layout > *, .field { min-width: 0; }
+  .calculation { align-content: start; }
+  .field { display: grid; align-content: start; gap: .3rem; }
+  .field input, .field select {
+    box-sizing: border-box; font: inherit; width: 100%; min-width: 0;
+    min-height: 2.5rem; border: 1px solid var(--control-border); border-radius: .4rem;
+    padding: 0 .4rem; color: inherit; background: var(--input);
+  }
+  .field select {
+    appearance: none; padding-inline: .6rem 1.8rem;
+    background-image: linear-gradient(45deg, transparent 50%, var(--secondary) 50%),
+                      linear-gradient(135deg, var(--secondary) 50%, transparent 50%);
+    background-position: right .85rem center, right .6rem center;
+    background-size: .25rem .25rem;
+    background-repeat: no-repeat;
+  }
+  [dir="rtl"] .field select:not([dir="ltr"]) {
+    background-position: left .6rem center, left .85rem center;
+  }
+  .field select:hover, .field input:hover { border-color: var(--accent); }
+  #timezone-results { list-style: none; display: grid; gap: .25rem; padding: 0; margin: .25rem 0 0; }
+  #timezone-results:empty, #timezone-feedback:empty { display: none; }
+  #timezone-results button {
+    width: 100%; text-align: start; border-color: var(--divider); color: var(--text);
+    overflow-wrap: anywhere;
+  }
+  #timezone-results button:hover, #timezone-results button:focus { background: var(--highlight); }
+  #timezone-feedback { margin: .25rem 0 0; font-size: .85rem; color: var(--secondary); }
+  #location { border: 0; padding: 0; margin: 0; min-width: 0; }
+  #automatic-option:not([hidden]) { display: flex; align-items: center; gap: .4rem; }
+  #automatic { margin: 0; }
+  #coordinates { grid-column: 1 / -1; }
+  .prayer-times {
+    background: var(--input); border: 1px solid var(--divider); border-radius: .75rem;
+    padding: .65rem .85rem; align-self: start;
+  }
+  .prayer-times h2 { font-size: 1rem; margin: 0 0 .15rem; }
+  .row output { color: var(--accent); font-weight: 650; font-variant-numeric: tabular-nums; }
+  #setup { margin-bottom: .65rem; }
+  #setup h2 { font-size: 1rem; margin: 0 0 .5rem; }
+  .city-picker { display: grid; align-items: start; gap: .65rem; }
+  .city-picker > * { min-width: 0; }
+  .city-results { display: flex; flex-wrap: wrap; gap: .4rem; }
+  .city-results button { text-align: start; max-width: 100%; overflow-wrap: anywhere; }
+  #edit-picker { grid-column: 1 / -1; }
+  #edit-city-results { max-height: 14rem; overflow-y: auto; padding: .25rem; }
+  #edit-picker .field { align-content: start; }
+  @media (min-width: 35rem) {
+    .city-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  }
+  .city-results button[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); }
+  .setup-alternatives { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .55rem; }
+  #mode-hint { margin: 0; color: var(--secondary); font-size: .9rem; }
+  #settings[data-view="setup"] #mode-hint { display: none; }
+  #setup-city, .city-feedback { margin: 0; color: var(--secondary); }
+  .city-feedback:empty { display: none; }
+  #settings:not([data-view="edit"]) .calculation,
+  #settings[data-view="setup"][data-ready="false"] .settings-layout,
+  #settings[data-view="setup"] .actions button:not([type="submit"]),
+  #settings[data-view="setup"][data-ready="false"] .actions,
+  #settings[data-view="summary"] #save-settings,
+  #settings:not([data-view="summary"]) #change-settings { display: none; }
+  #settings[data-view="setup"] .settings-layout,
+  #settings[data-view="summary"] .settings-layout { grid-template-columns: minmax(0, 1fr); }
+
+  .bell-toggle { position: relative; display: inline-grid; place-items: center; width: 2.4rem; height: 2.25rem; cursor: pointer; }
+  .bell-toggle input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+  .bell-icon {
+    position: relative; display: block; width: 1.35rem; height: 1.35rem;
+    color: var(--secondary); pointer-events: none;
+  }
+  .bell-icon::before {
+    content: ""; position: absolute; left: 23%; right: 23%; top: 7%; bottom: 27%;
+    border: .11rem solid currentColor; border-bottom: 0;
+    border-radius: 50% 50% 14% 14% / 43% 43% 7% 7%;
+  }
+  .bell-rim {
+    position: absolute; left: 12%; right: 12%; top: 65%; bottom: 22%;
+    background: currentColor; border-radius: .22rem .22rem .1rem .1rem;
+  }
+  .bell-icon::after {
+    content: ""; position: absolute; left: 42%; right: 42%; top: 83%; bottom: 3%;
+    background: currentColor; border-radius: 0 0 60% 60%;
+  }
+  .bell-slash {
+    position: absolute; width: 1.48rem; height: .12rem; top: 45%; left: -.06rem;
+    background: currentColor; border-radius: .12rem; transform: rotate(-45deg);
+    box-shadow: 0 0 0 .1rem var(--input);
+  }
+  .bell-toggle input:checked + .bell-icon { color: var(--accent); }
+  .bell-toggle input:checked + .bell-icon .bell-slash { display: none; }
+  #settings:not([data-view="summary"]) .bell-toggle {
+    box-sizing: border-box; width: 2.65rem; height: 2.4rem;
+    border: 1px solid var(--control-border); border-radius: .5rem; background: var(--surface);
+  }
+  #settings:not([data-view="summary"]) .bell-toggle:hover,
+  #settings:not([data-view="summary"]) .bell-toggle:focus-within {
+    background: var(--highlight); border-color: var(--accent);
+  }
+  .bell-toggle:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+  #settings[data-view="summary"] .bell-toggle { cursor: default; }
+  #settings:not([data-view="edit"]) #reset-settings { display: none; }
+  #reset-confirmation { margin-top: .7rem; padding: .7rem; background: var(--highlight); border-radius: .65rem; }
+  #reset-confirmation p { margin: 0 0 .55rem; }
+  .row:last-child { border-bottom: 0; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  @media (min-width: 32rem) {
+    .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (min-width: 48rem) {
+    main { max-width: 66rem; }
+    .settings-layout { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 1.35rem; }
+  }
+  .actions { display: flex; flex-wrap: wrap; gap: .55rem; margin-top: .75rem; }
+  button { min-height: 2.65rem; border: 1px solid var(--accent); border-radius: .45rem; padding: .45rem .85rem; cursor: pointer; }
+  button[type="submit"] { background: var(--accent); color: var(--accent-text); }
+  button[type="button"] { background: var(--surface); color: var(--accent); }
   button:disabled { opacity: .5; cursor: default; }
   #feedback { min-height: 1.4rem; margin: .75rem 0 0; }
-  #preview { display: block; margin-top: .7rem; color: #405a4e; }
+  #preview { display: block; margin-top: .7rem; color: var(--secondary); }
+  #feedback:empty, #preview:empty { display: none; }
+
+  [hidden] { display: none !important; }
+  h1 { font-size: clamp(1.6rem, 4vw, 2.15rem); }
+  .page-heading { margin-bottom: .85rem; }
+  #settings[data-view="summary"] { padding: 0; background: transparent; border: none; }
+  #dashboard {
+    text-align: center; border: 1px solid var(--divider); border-radius: 1rem;
+    background-color: var(--surface);
+    background-image: radial-gradient(ellipse at 50% 110%, var(--highlight), var(--surface) 75%);
+    padding: clamp(.75rem, 2vh, 1.6rem) 1rem;
+  }
+  #dashboard h2 { margin: .55rem 0 0; font-weight: 500; font-size: 1rem; color: var(--secondary); }
+  #dash-location, #choose-location { border-color: var(--divider); border-radius: .7rem; }
+  #dash-location { min-height: 2rem; font-size: .95rem; padding: .3rem .9rem; }
+  #dash-location svg { vertical-align: middle; margin-inline-end: .3rem; }
+  #dash-name { font-size: 1.65rem; font-weight: 650; }
+  #dash-time { display: block; color: var(--gold); font: 650 clamp(2.6rem, 8vh, 4.6rem)/1.1 system-ui; font-variant-numeric: tabular-nums; }
+  #countdown { color: var(--secondary); margin-top: .4rem; }
+  #settings[data-view="summary"] .prayer-times { background: transparent; border: 0; padding: 0; margin-top: .9rem; }
+  #settings[data-view="summary"] #prayer-times-title { display: none; }
+  #settings[data-view="summary"] #rows { display: grid; gap: .65rem; grid-template-columns: repeat(5,minmax(0,1fr)); }
+  #settings[data-view="summary"] .row {
+    background: var(--surface); border: 1px solid var(--divider); border-radius: .8rem;
+    grid-template-columns: 1fr; justify-items: center; gap: .35rem; padding: .85rem .3rem;
+    text-align: center; overflow-wrap: anywhere;
+  }
+  #settings[data-view="summary"] .row.active { background: var(--highlight); border-color: var(--gold); }
+  #settings[data-view="summary"] .row > label:first-child {
+    font-size: 1.3rem; font-weight: 650; line-height: 1.3;
+  }
+  #settings[data-view="summary"] .row output { font-size: 1.4rem; color: var(--text); }
+  #settings[data-view="summary"] .row.active output { color: var(--gold); }
+  #settings[data-view="summary"] .bell-toggle { cursor: pointer; border-radius: .55rem; border: 1px solid var(--divider); }
+  #settings[data-view="summary"] .actions { justify-content: space-between; margin-top: 1rem; }
+  #change-settings { background: var(--accent); color: var(--accent-text); }
+  #choose-location { display: flex; justify-content: space-between; align-items: center; gap: .6rem; text-align: start; grid-column: 1/-1; }
+  #choose-location::after { content: "›"; font-size: 1.5rem; }
+  [dir=rtl] #choose-location::after { transform: rotate(180deg); }
+  #choose-location small { display: block; color: var(--secondary); }
+  #advanced { border-top: 1px solid var(--divider); padding-top: .65rem; }
+  summary { color: var(--accent); cursor: pointer; }
+  #advanced .field { margin-top: .7rem; }
+  #advanced button { margin-top: .65rem; }
+  #city-overlay { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; background: var(--scrim); padding: 1rem; }
+  #city-window { width: min(48rem,100%); box-sizing: border-box; max-height: 88vh; overflow: auto; padding: 1.3rem; box-shadow: 0 1rem 4rem #0005; }
+  #city-window h2 { margin: 0; font-size: 1.35rem; }
+  #edit-city-results { display: grid; max-height: 48vh; }
+  #edit-city-results button { width: 100%; border-color: var(--divider); }
+  #edit-custom { margin-top: .7rem; }
+  button:hover, button:focus-visible { border-color: var(--accent); background-color: var(--highlight); }
+  footer { text-align: center; font-size: .8rem; color: var(--secondary); }
+  @media(max-width: 47.99rem) {
+    #settings[data-view="summary"] #rows { grid-template-columns: 1fr; gap: .35rem; }
+    #settings[data-view="summary"] .row { grid-template-columns: 1fr auto auto; padding: .4rem .75rem; gap: 1rem; }
+    #settings[data-view="summary"] .row > label:first-child { justify-self: start; }
+  }
+  @media (min-width: 48rem) and (max-height: 46rem) {
+    main { padding-block: .6rem; }
+    .page-heading { margin-bottom: .45rem; }
+    .next { margin: .35rem 0 .5rem; padding-block: .35rem; }
+    #settings { padding-block: .7rem; }
+    #settings[data-view="summary"] .row { padding-block: .45rem; }
+    #settings[data-view="summary"] .actions { margin-top: .7rem; }
+    #mode { margin-top: .4rem; }
+    #dashboard { padding-block: .55rem; }
+    #feedback, footer p { margin: .35rem 0; }
+    .row { padding-block: .28rem; }
+  }
 </style>
+<svg class="mihrab-pattern" aria-hidden="true" focusable="false">
+  <defs>
+    <pattern id="mihrab-star" width="136" height="136" patternUnits="userSpaceOnUse">
+      <g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round">
+        <path d="M68 12 84.4 28.4H107.6V51.6L124 68 107.6 84.4V107.6H84.4L68 124 51.6 107.6H28.4V84.4L12 68 28.4 51.6V28.4H51.6Z"/>
+        <path d="M68 35 101 68 68 101 35 68Z M44.7 44.7H91.3V91.3H44.7Z"/>
+        <path d="M0 0 44.7 44.7M136 0 91.3 44.7M0 136 44.7 91.3M136 136 91.3 91.3M68 0V35M68 101V136M0 68H35M101 68H136"/>
+        <path d="M0 40 40 0M96 0 136 40M136 96 96 136M40 136 0 96"/>
+      </g>
+    </pattern>
+  </defs>
+  <rect width="100%" height="100%" fill="url(#mihrab-star)"/>
+</svg>
 <main>
-  <h1>Prayer reminders</h1>
-  <p id="mode">Development preview. Notifications are simulated on this computer.</p>
-  <p class="next"><strong>Next reminder</strong><span id="next">Loading…</span></p>
+  <header class="page-heading">
+    <h1 data-text="Prayer reminders">Prayer reminders</h1>
+    <div class="page-controls">
+      <label class="field" for="language"><span data-text="Language">Language</span>
+        <select id="language">
+          <option value="en" lang="en">English</option>
+          <option value="ar" lang="ar">العربية</option>
+        </select>
+      </label>
+      <button type="button" id="theme">Use light theme</button>
+    </div>
+  </header>
+  <div class="next" aria-live="polite">
+    <strong data-text="Next reminder">Next reminder</strong><span id="next" data-text="Loading…">Loading…</span>
+    <div id="service-status" hidden></div>
+  </div>
   <form id="pair" class="panel" hidden>
-    <label for="pair-code">Pair this browser</label>
-    <p>Enter the eight-character code from the local preview terminal.</p>
-    <input id="pair-code" type="text" maxlength="8" pattern="[A-Fa-f0-9]{8}"
+    <label for="pair-code"><span data-text="Pair this browser">Pair this browser</span></label>
+    <p data-text="Enter the eight-character code from the local preview terminal.">Enter the eight-character code from the local preview terminal.</p>
+    <input id="pair-code" dir="ltr" type="text" maxlength="8" pattern="[A-Fa-f0-9]{8}"
            autocomplete="off" spellcheck="false" required>
-    <button type="submit">Pair browser</button>
+    <button type="submit" data-text="Pair browser">Pair browser</button>
     <p id="pair-feedback" role="status"></p>
   </form>
-  <form id="settings" class="panel" hidden>
-    <label for="timezone">Timezone</label>
-    <input id="timezone" type="text" placeholder="Europe/London" list="zones" required>
-    <datalist id="zones"></datalist>
-    <div id="rows"></div>
-    <div class="actions">
-      <button type="submit" disabled>Save</button>
-      <button type="button" id="test">Test notification</button>
-      <button type="button" id="forget" hidden>Forget paired browsers</button>
-      <button type="button" id="stop" hidden>Stop settings test</button>
+  <form id="settings" class="panel" data-view="edit" hidden>
+    <section id="dashboard" hidden>
+      <button type="button" id="dash-location">
+        <svg width="18" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+        <span id="dash-city"></span>
+      </button>
+      <h2 data-text="Next reminder">Next reminder</h2>
+      <div id="dash-name"></div><time id="dash-time" dir="ltr"></time>
+      <div id="countdown"></div>
+      <div id="dash-status" hidden></div>
+    </section>
+    <section id="setup" hidden>
+      <h2 data-text="Choose your city">Choose your city</h2>
+      <div class="city-picker">
+        <label class="field" for="city-search"><span data-text="Search by city or country">Search by city or country</span>
+          <input type="search" id="city-search" dir="auto" autocomplete="off" aria-controls="city-results">
+        </label>
+        <div>
+          <div id="city-results" class="city-results" aria-label="Available cities" data-label="Available cities"></div>
+          <p id="setup-city" role="status"></p>
+        </div>
+      </div>
+      <div class="setup-alternatives">
+        <button type="button" id="coordinates-setup" data-text="Use custom coordinates">Use custom coordinates</button>
+        <button type="button" id="manual-setup" data-text="Enter prayer times manually">Enter prayer times manually</button>
+      </div>
+    </section>
+    <div class="settings-layout">
+      <div class="calculation">
+        <p id="mode-hint" hidden></p>
+        <label id="automatic-option" hidden><input type="checkbox" id="automatic"><span data-text="Calculate prayer times automatically">Calculate prayer times automatically</span></label>
+        <fieldset id="location" aria-label="Automatic prayer time settings" data-label="Automatic prayer time settings" hidden disabled>
+          <div class="fields">
+            <input type="hidden" id="city">
+            <button type="button" id="choose-location" aria-haspopup="dialog">
+              <span><strong id="selected-city"></strong>
+                <small id="city-timezone" hidden><bdi id="city-zone-name"></bdi></small>
+              </span>
+            </button>
+            <label class="field" for="method"><span data-text="Calculation method">Calculation method</span>
+              <select id="method"><option value="mwl" data-text="Muslim World League">Muslim World League</option><option value="isna" data-text="ISNA">ISNA</option><option value="karachi" data-text="Karachi">Karachi</option></select>
+            </label>
+            <div id="coordinates" hidden>
+              <div class="fields">
+                <label class="field" for="latitude"><span data-text="Latitude">Latitude</span><input id="latitude" dir="ltr" type="number" step="any" min="-90" max="90"></label>
+                <label class="field" for="longitude"><span data-text="Longitude">Longitude</span><input id="longitude" dir="ltr" type="number" step="any" min="-180" max="180"></label>
+              </div>
+            </div>
+            <label class="field" for="asr"><span data-text="Asr convention">Asr convention</span>
+              <select id="asr"><option value="1" data-text="Standard">Standard</option><option value="2" data-text="Hanafi">Hanafi</option></select>
+            </label>
+
+          </div>
+        </fieldset>
+        <div class="field" id="timezone-fields">
+          <label class="field" for="timezone-choice"><span data-text="Timezone">Timezone</span>
+            <select id="timezone-choice"></select>
+          </label>
+          <div class="field" id="custom-timezone" hidden>
+            <label class="field" for="timezone"><span data-text="Search by city or timezone">Search by city or timezone</span>
+              <input id="timezone" dir="auto" type="text" placeholder="Europe/London" autocomplete="off" spellcheck="false" aria-describedby="timezone-feedback">
+            </label>
+            <ul id="timezone-results"></ul>
+            <p id="timezone-feedback" role="status"></p>
+          </div>
+        </div>
+        <details id="advanced">
+          <summary data-text="Advanced settings">Advanced settings</summary>
+            <label class="field" for="high-latitude"><span data-text="Summer twilight">Summer twilight</span>
+              <select id="high-latitude"><option value="none" data-text="Show unavailable times">Show unavailable times</option><option value="angle" data-text="Angle-based night portion">Angle-based night portion</option></select>
+            </label>
+          <button type="button" id="stop" hidden data-text="Stop settings test">Stop settings test</button>
+          <button type="button" id="reset-settings" hidden data-text="Reset setup">Reset setup</button>
+          <button type="button" id="forget" hidden data-text="Forget paired browsers">Forget paired browsers</button>
+        </details>
+      </div>
+      <section class="prayer-times" aria-labelledby="prayer-times-title">
+        <h2 id="prayer-times-title" data-text="Prayer times">Prayer times</h2>
+        <div id="rows"></div>
+      </section>
     </div>
+    <div class="actions">
+      <button type="submit" id="save-settings" disabled data-text="Save">Save</button>
+      <button type="button" id="cancel-edit" hidden data-text="Cancel">Cancel</button>
+      <button type="button" id="back-to-city" hidden data-text="Back to city search">Back to city search</button>
+      <button type="button" id="change-settings" data-text="Change settings">Change settings</button>
+      <button type="button" id="test" data-text="Test notification">Test notification</button>
+    </div>
+    <section id="reset-confirmation" hidden>
+      <p data-text="Reset your saved location, prayer times and reminder choices?">Reset your saved location, prayer times and reminder choices?</p>
+      <button type="button" id="confirm-reset" data-text="Reset and start over">Reset and start over</button>
+      <button type="button" id="cancel-reset" data-text="Cancel">Cancel</button>
+    </section>
     <p id="feedback" role="status"></p>
     <output id="preview" aria-live="polite"></output>
   </form>
+  <footer>
+    <p id="mode" data-text="Development preview. Notifications are simulated on this computer.">Development preview. Notifications are simulated on this computer.</p>
+  </footer>
 </main>
+<div id="city-overlay" hidden>
+  <section class="panel" id="city-window" role="dialog" aria-modal="true" aria-labelledby="picker-heading">
+    <div class="page-heading">
+      <h2 id="picker-heading" data-text="Choose your city">Choose your city</h2>
+      <button type="button" id="close-picker" data-text="Cancel">Cancel</button>
+    </div>
+            <div class="city-picker" id="edit-picker">
+              <div class="field">
+                <label class="field" for="edit-city-search"><span data-text="Search by city or country">Search by city or country</span>
+                  <input type="search" id="edit-city-search" dir="auto" autocomplete="off" aria-controls="edit-city-results">
+                </label>
+                <button type="button" id="edit-custom" data-text="Use custom coordinates">Use custom coordinates</button>
+              </div>
+              <div>
+                <div id="edit-city-results" class="city-results" data-label="Available cities" aria-label="Available cities"></div>
+                <p id="edit-city-feedback" class="city-feedback" role="status"></p>
+              </div>
+            </div>
+  </section>
+</div>
+<!-- Arabic CLDR 48 city names. Copyright © 2015–2024 Unicode, Inc. Unicode License V3. See THIRD_PARTY_NOTICES.md. -->
+<script type="application/json" id="arabic-zone-cities">
+{
+"Africa/Abidjan":"أبيدجان","Africa/Accra":"أكرا","Africa/Addis_Ababa":"أديس أبابا","Africa/Algiers":"الجزائر","Africa/Asmera":"أسمرة",
+"Africa/Bamako":"باماكو","Africa/Bangui":"بانغوي","Africa/Banjul":"بانجول","Africa/Bissau":"بيساو","Africa/Blantyre":"بلانتاير",
+"Africa/Brazzaville":"برازافيل","Africa/Bujumbura":"بوجومبورا","Africa/Cairo":"القاهرة","Africa/Casablanca":"الدار البيضاء","Africa/Ceuta":"سيتا",
+"Africa/Conakry":"كوناكري","Africa/Dakar":"داكار","Africa/Dar_es_Salaam":"دار السلام","Africa/Djibouti":"جيبوتي","Africa/Douala":"دوالا",
+"Africa/El_Aaiun":"العيون","Africa/Freetown":"فري تاون","Africa/Gaborone":"غابورون","Africa/Harare":"هراري","Africa/Johannesburg":"جوهانسبرغ",
+"Africa/Juba":"جوبا","Africa/Kampala":"كامبالا","Africa/Khartoum":"الخرطوم","Africa/Kigali":"كيغالي","Africa/Kinshasa":"كينشاسا",
+"Africa/Lagos":"لاغوس","Africa/Libreville":"ليبرفيل","Africa/Lome":"لومي","Africa/Luanda":"لواندا","Africa/Lubumbashi":"لومبباشا",
+"Africa/Lusaka":"لوساكا","Africa/Malabo":"مالابو","Africa/Maputo":"مابوتو","Africa/Maseru":"ماسيرو","Africa/Mbabane":"مباباني",
+"Africa/Mogadishu":"مقديشيو","Africa/Monrovia":"مونروفيا","Africa/Nairobi":"نيروبي","Africa/Ndjamena":"نجامينا","Africa/Niamey":"نيامي",
+"Africa/Nouakchott":"نواكشوط","Africa/Ouagadougou":"واغادوغو","Africa/Porto-Novo":"بورتو نوفو","Africa/Sao_Tome":"ساو تومي","Africa/Tripoli":"طرابلس",
+"Africa/Tunis":"تونس","Africa/Windhoek":"ويندهوك","America/Adak":"أداك","America/Anchorage":"أنشوراج","America/Anguilla":"أنغويلا",
+"America/Antigua":"أنتيغوا","America/Araguaina":"أروجوانيا","America/Argentina/La_Rioja":"لا ريوجا","America/Argentina/Rio_Gallegos":"ريو جالييوس","America/Argentina/Salta":"سالطا",
+"America/Argentina/San_Juan":"سان خوان","America/Argentina/San_Luis":"سان لويس","America/Argentina/Tucuman":"تاكمان","America/Argentina/Ushuaia":"أشوا","America/Aruba":"أروبا",
+"America/Asuncion":"أسونسيون","America/Bahia":"باهيا","America/Bahia_Banderas":"باهيا بانديراس","America/Barbados":"بربادوس","America/Belem":"بلم",
+"America/Belize":"بليز","America/Blanc-Sablon":"بلانك-سابلون","America/Boa_Vista":"باو فيستا","America/Bogota":"بوغوتا","America/Boise":"بويس",
+"America/Buenos_Aires":"بوينوس أيرس","America/Cambridge_Bay":"كامبرديج باي","America/Campo_Grande":"كومبو جراند","America/Cancun":"كانكون","America/Caracas":"كاراكاس",
+"America/Catamarca":"كاتاماركا","America/Cayenne":"كايين","America/Cayman":"كايمان","America/Chicago":"شيكاغو","America/Chihuahua":"تشيواوا",
+"America/Ciudad_Juarez":"سيوداد خواريز","America/Coral_Harbour":"كورال هاربر","America/Cordoba":"كوردوبا","America/Costa_Rica":"كوستاريكا","America/Coyhaique":"كويهايكيو",
+"America/Creston":"كريستون","America/Cuiaba":"كيابا","America/Curacao":"كوراساو","America/Danmarkshavn":"دانمرك شافن","America/Dawson":"داوسان",
+"America/Dawson_Creek":"داوسن كريك","America/Denver":"دنفر","America/Detroit":"ديترويت","America/Dominica":"دومينيكا","America/Edmonton":"ايدمونتون",
+"America/Eirunepe":"ايرونبي","America/El_Salvador":"السلفادور","America/Fort_Nelson":"فورت نيلسون","America/Fortaleza":"فورتاليزا","America/Glace_Bay":"جلاس باي",
+"America/Godthab":"غودثاب","America/Goose_Bay":"جوس باي","America/Grand_Turk":"غراند ترك","America/Grenada":"غرينادا","America/Guadeloupe":"غوادلوب",
+"America/Guatemala":"غواتيمالا","America/Guayaquil":"غواياكويل","America/Guyana":"غيانا","America/Halifax":"هاليفاكس","America/Havana":"هافانا",
+"America/Hermosillo":"هيرموسيلو","America/Indiana/Knox":"كونكس","America/Indiana/Marengo":"مارنجو","America/Indiana/Petersburg":"بيترسبرغ","America/Indiana/Tell_City":"مدينة تل، إنديانا",
+"America/Indiana/Vevay":"فيفاي","America/Indiana/Vincennes":"فينسينس","America/Indiana/Winamac":"ويناماك","America/Indianapolis":"إنديانابوليس","America/Inuvik":"اينوفيك",
+"America/Iqaluit":"اكويلت","America/Jamaica":"جامايكا","America/Jujuy":"جوجو","America/Juneau":"جوني","America/Kentucky/Monticello":"مونتيسيلو",
+"America/Kralendijk":"كرالنديك","America/La_Paz":"لا باز","America/Lima":"ليما","America/Los_Angeles":"لوس انجلوس","America/Louisville":"لويس فيل",
+"America/Lower_Princes":"حي الأمير السفلي","America/Maceio":"ماشيو","America/Managua":"ماناغوا","America/Manaus":"ماناوس","America/Marigot":"ماريغوت",
+"America/Martinique":"المارتينيك","America/Matamoros":"ماتاموروس","America/Mazatlan":"مازاتلان","America/Mendoza":"ميندوزا","America/Menominee":"مينوميني",
+"America/Merida":"ميريدا","America/Metlakatla":"ميتلاكاتلا","America/Mexico_City":"مكسيكو سيتي","America/Miquelon":"مكويلون","America/Moncton":"وينكتون",
+"America/Monterrey":"مونتيري","America/Montevideo":"مونتفيديو","America/Montserrat":"مونتسيرات","America/Nassau":"ناسو","America/New_York":"نيويورك",
+"America/Nome":"نوم","America/Noronha":"نوروناه","America/North_Dakota/Beulah":"بيولا، داكوتا الشمالية","America/North_Dakota/Center":"سنتر","America/North_Dakota/New_Salem":"نيو ساليم",
+"America/Ojinaga":"أوجيناجا","America/Panama":"بنما","America/Paramaribo":"باراماريبو","America/Phoenix":"فينكس","America/Port-au-Prince":"بورت أو برنس",
+"America/Port_of_Spain":"بورت أوف سبين","America/Porto_Velho":"بورتو فيلو","America/Puerto_Rico":"بورتوريكو","America/Punta_Arenas":"بونتا أريناز","America/Rankin_Inlet":"رانكن انلت",
+"America/Recife":"ريسيف","America/Regina":"ريجينا","America/Resolute":"ريزولوت","America/Rio_Branco":"ريوبرانكو","America/Santarem":"سانتاريم",
+"America/Santiago":"سانتياغو","America/Santo_Domingo":"سانتو دومينغو","America/Sao_Paulo":"ساو باولو","America/Scoresbysund":"سكورسبيسند","America/Sitka":"سيتكا",
+"America/St_Barthelemy":"سانت بارتيليمي","America/St_Johns":"سانت جونس","America/St_Kitts":"سانت كيتس","America/St_Lucia":"سانت لوشيا","America/St_Thomas":"سانت توماس",
+"America/St_Vincent":"سانت فنسنت","America/Swift_Current":"سوفت كارنت","America/Tegucigalpa":"تيغوسيغالبا","America/Thule":"ثيل","America/Tijuana":"تيخوانا",
+"America/Toronto":"تورونتو","America/Tortola":"تورتولا","America/Vancouver":"فانكوفر","America/Whitehorse":"وايت هورس","America/Winnipeg":"وينيبيج",
+"America/Yakutat":"ياكوتات","Antarctica/Casey":"كاساي","Antarctica/Davis":"دافيز","Antarctica/DumontDUrville":"دي مونت دو روفيل","Antarctica/Macquarie":"ماكواري",
+"Antarctica/Mawson":"ماوسون","Antarctica/McMurdo":"ماك موردو","Antarctica/Palmer":"بالمير","Antarctica/Rothera":"روثيرا","Antarctica/Syowa":"سايووا",
+"Antarctica/Troll":"ترول","Antarctica/Vostok":"فوستوك","Arctic/Longyearbyen":"لونجيربين","Asia/Aden":"عدن","Asia/Almaty":"ألماتي",
+"Asia/Amman":"عمّان","Asia/Anadyr":"أندير","Asia/Aqtau":"أكتاو","Asia/Aqtobe":"أكتوب","Asia/Ashgabat":"عشق آباد",
+"Asia/Atyrau":"أتيراو","Asia/Baghdad":"بغداد","Asia/Bahrain":"البحرين","Asia/Baku":"باكو","Asia/Bangkok":"بانكوك",
+"Asia/Barnaul":"بارناول","Asia/Beirut":"بيروت","Asia/Bishkek":"بشكيك","Asia/Brunei":"بروناي","Asia/Calcutta":"كالكتا",
+"Asia/Chita":"تشيتا","Asia/Colombo":"كولومبو","Asia/Damascus":"دمشق","Asia/Dhaka":"دكا","Asia/Dili":"ديلي",
+"Asia/Dubai":"دبي","Asia/Dushanbe":"دوشانبي","Asia/Famagusta":"فاماغوستا","Asia/Gaza":"غزة","Asia/Hebron":"هيبرون (مدينة الخليل)",
+"Asia/Hong_Kong":"هونغ كونغ","Asia/Hovd":"هوفد","Asia/Irkutsk":"ايركيتسك","Asia/Jakarta":"جاكرتا","Asia/Jayapura":"جايابيورا",
+"Asia/Jerusalem":"القدس","Asia/Kabul":"كابول","Asia/Kamchatka":"كامتشاتكا","Asia/Karachi":"كراتشي","Asia/Katmandu":"كاتماندو",
+"Asia/Khandyga":"خانديجا","Asia/Krasnoyarsk":"كراسنويارسك","Asia/Kuala_Lumpur":"كوالا لامبور","Asia/Kuching":"كيشينج","Asia/Kuwait":"الكويت",
+"Asia/Macau":"ماكاو","Asia/Magadan":"مجادن","Asia/Makassar":"ماكسار","Asia/Manila":"مانيلا","Asia/Muscat":"مسقط",
+"Asia/Nicosia":"نيقوسيا","Asia/Novokuznetsk":"نوفوكوزنتسك","Asia/Novosibirsk":"نوفوسبيرسك","Asia/Omsk":"أومسك","Asia/Oral":"أورال",
+"Asia/Phnom_Penh":"بنوم بنه","Asia/Pontianak":"بونتيانك","Asia/Pyongyang":"بيونغ يانغ","Asia/Qatar":"قطر","Asia/Qostanay":"قوستاناي",
+"Asia/Qyzylorda":"كيزيلوردا","Asia/Rangoon":"رانغون","Asia/Riyadh":"الرياض","Asia/Saigon":"مدينة هو تشي منة","Asia/Sakhalin":"سكالين",
+"Asia/Samarkand":"سمرقند","Asia/Seoul":"سول","Asia/Shanghai":"شنغهاي","Asia/Singapore":"سنغافورة","Asia/Srednekolymsk":"سريدنكوليمسك",
+"Asia/Taipei":"تايبيه","Asia/Tashkent":"طشقند","Asia/Tbilisi":"تبليسي","Asia/Tehran":"طهران","Asia/Thimphu":"تيمفو",
+"Asia/Tokyo":"طوكيو","Asia/Tomsk":"تومسك","Asia/Ulaanbaatar":"آلانباتار","Asia/Urumqi":"أرومكي","Asia/Ust-Nera":"أوست نيرا",
+"Asia/Vientiane":"فيانتيان","Asia/Vladivostok":"فلاديفوستك","Asia/Yakutsk":"ياكتسك","Asia/Yekaterinburg":"يكاترنبيرج","Asia/Yerevan":"يريفان",
+"Atlantic/Azores":"أزورس","Atlantic/Bermuda":"برمودا","Atlantic/Canary":"كناري","Atlantic/Cape_Verde":"الرأس الأخضر","Atlantic/Faeroe":"فارو",
+"Atlantic/Madeira":"ماديرا","Atlantic/Reykjavik":"ريكيافيك","Atlantic/South_Georgia":"جورجيا الجنوبية","Atlantic/St_Helena":"سانت هيلينا","Atlantic/Stanley":"استانلي",
+"Australia/Adelaide":"أديليد","Australia/Brisbane":"برسيبان","Australia/Broken_Hill":"بروكن هيل","Australia/Darwin":"دارون","Australia/Eucla":"أوكلا",
+"Australia/Hobart":"هوبارت","Australia/Lindeman":"ليندمان","Australia/Lord_Howe":"لورد هاو","Australia/Melbourne":"ميلبورن","Australia/Perth":"برثا",
+"Australia/Sydney":"سيدني","Europe/Amsterdam":"أمستردام","Europe/Andorra":"أندورا","Europe/Astrakhan":"أستراخان","Europe/Athens":"أثينا",
+"Europe/Belgrade":"بلغراد","Europe/Berlin":"برلين","Europe/Bratislava":"براتيسلافا","Europe/Brussels":"بروكسل","Europe/Bucharest":"بوخارست",
+"Europe/Budapest":"بودابست","Europe/Busingen":"بوسنغن","Europe/Chisinau":"تشيسيناو","Europe/Copenhagen":"كوبنهاغن","Europe/Dublin":"دبلن",
+"Europe/Gibraltar":"جبل طارق","Europe/Guernsey":"غيرنزي","Europe/Helsinki":"هلسنكي","Europe/Isle_of_Man":"جزيرة مان","Europe/Istanbul":"إسطنبول",
+"Europe/Jersey":"جيرسي","Europe/Kaliningrad":"كالينجراد","Europe/Kiev":"كييف","Europe/Kirov":"كيروف","Europe/Lisbon":"لشبونة",
+"Europe/Ljubljana":"ليوبليانا","Europe/London":"لندن","Europe/Luxembourg":"لوكسمبورغ","Europe/Madrid":"مدريد","Europe/Malta":"مالطة",
+"Europe/Mariehamn":"ماريهامن","Europe/Minsk":"مينسك","Europe/Monaco":"موناكو","Europe/Moscow":"موسكو","Europe/Oslo":"أوسلو",
+"Europe/Paris":"باريس","Europe/Podgorica":"بودغوريكا","Europe/Prague":"براغ","Europe/Riga":"ريغا","Europe/Rome":"روما",
+"Europe/Samara":"سمراء","Europe/San_Marino":"سان مارينو","Europe/Sarajevo":"سراييفو","Europe/Saratov":"ساراتوف","Europe/Simferopol":"سيمفروبول",
+"Europe/Skopje":"سكوبي","Europe/Sofia":"صوفيا","Europe/Stockholm":"ستوكهولم","Europe/Tallinn":"تالين","Europe/Tirane":"تيرانا",
+"Europe/Ulyanovsk":"أوليانوفسك","Europe/Vaduz":"فادوز","Europe/Vatican":"الفاتيكان","Europe/Vienna":"فيينا","Europe/Vilnius":"فيلنيوس",
+"Europe/Volgograd":"فولوجراد","Europe/Warsaw":"وارسو","Europe/Zagreb":"زغرب","Europe/Zurich":"زيورخ","Indian/Antananarivo":"أنتاناناريفو",
+"Indian/Chagos":"تشاغوس","Indian/Christmas":"كريسماس","Indian/Cocos":"كوكوس","Indian/Comoro":"جزر القمر","Indian/Kerguelen":"كيرغويلين",
+"Indian/Mahe":"ماهي","Indian/Maldives":"المالديف","Indian/Mauritius":"موريشيوس","Indian/Mayotte":"مايوت","Indian/Reunion":"ريونيون",
+"Pacific/Apia":"أبيا","Pacific/Auckland":"أوكلاند","Pacific/Bougainville":"بوغانفيل","Pacific/Chatham":"تشاثام","Pacific/Easter":"استر",
+"Pacific/Efate":"إيفات","Pacific/Enderbury":"كانتون","Pacific/Fakaofo":"فاكاوفو","Pacific/Fiji":"فيجي","Pacific/Funafuti":"فونافوتي",
+"Pacific/Galapagos":"جلاباجوس","Pacific/Gambier":"جامبير","Pacific/Guadalcanal":"غوادالكانال","Pacific/Guam":"غوام","Pacific/Honolulu":"هونولولو",
+"Pacific/Kiritimati":"كيريتي ماتي","Pacific/Kosrae":"كوسرا","Pacific/Kwajalein":"كواجالين","Pacific/Majuro":"ماجورو","Pacific/Marquesas":"ماركيساس",
+"Pacific/Midway":"ميدواي","Pacific/Nauru":"ناورو","Pacific/Niue":"نيوي","Pacific/Norfolk":"نورفولك","Pacific/Noumea":"نوميا",
+"Pacific/Pago_Pago":"باغو باغو","Pacific/Palau":"بالاو","Pacific/Pitcairn":"بيتكيرن","Pacific/Ponape":"باناب","Pacific/Port_Moresby":"بور مورسبي",
+"Pacific/Rarotonga":"راروتونغا","Pacific/Saipan":"سايبان","Pacific/Tahiti":"تاهيتي","Pacific/Tarawa":"تاراوا","Pacific/Tongatapu":"تونغاتابو",
+"Pacific/Truk":"ترك","Pacific/Wake":"واك","Pacific/Wallis":"واليس"
+}
+</script>
 <script>
+  const root = document.documentElement;
+  const language = document.querySelector('#language');
+  const ar = {
+    'Language': 'اللغة',
+    'Available cities': 'المدن المتاحة',
+    'More cities match. Type more to narrow the results.': 'توجد مدن مطابقة أخرى. اكتب المزيد لتضييق نطاق البحث.',
+    'Casablanca, Morocco': 'الدار البيضاء، المغرب',
+    'Use custom coordinates': 'استخدام إحداثيات مخصّصة',
+    'Enter prayer times manually': 'إدخال أوقات الصلاة يدويًا',
+    'Back to city search': 'العودة إلى البحث عن مدينة',
+    'This city is not in the offline list. Try another city or use custom coordinates.': 'هذه المدينة غير متاحة في القائمة. جرّب مدينة أخرى أو استخدم إحداثيات مخصّصة.',
+    'Choose a timezone, enter your prayer times, then use the bells to enable the reminders you want.': 'اختر المنطقة الزمنية وأدخل أوقات الصلاة، ثم فعّل التذكيرات التي تريدها باستخدام الأجراس.',
+    'Enter latitude and longitude, choose the timezone, then save to calculate prayer times.': 'أدخل خط العرض وخط الطول، واختر المنطقة الزمنية، ثم احفظ لحساب أوقات الصلاة.',
+    'Enter at least one prayer time or enable automatic calculation.': 'أدخل وقت صلاة واحدًا على الأقل أو فعّل الحساب التلقائي.',
+    'Set a time for each enabled prayer.': 'أدخل وقتًا لكل صلاة فعّلت تذكيرها.',
+    'No time set': 'لم يُضبط الوقت',
+    'Reset setup': 'إعادة الإعداد',
+    'Reset your saved location, prayer times and reminder choices?': 'هل تريد مسح الموقع وأوقات الصلاة وخيارات التذكير المحفوظة؟',
+    'Reset and start over': 'إعادة الإعداد من البداية',
+    'Cancel': 'إلغاء',
+    'Settings reset. Choose a city to start again.': 'تمت إعادة الإعداد. اختر مدينة للبدء من جديد.',
+    'Could not reset settings.': 'تعذّرت إعادة الإعداد.',
+    'Preview only. Save to apply.': '\u0645\u0639\u0627\u064a\u0646\u0629 \u0641\u0642\u0637. \u0627\u0636\u063a\u0637 \u062d\u0641\u0638 \u0644\u062a\u0637\u0628\u064a\u0642 \u0627\u0644\u062a\u063a\u064a\u064a\u0631\u0627\u062a.',
+    'Advanced settings': '\u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0645\u062a\u0642\u062f\u0645\u0629',
+    'Choose your city': 'اختر مدينتك',
+    'Search by city or country': 'ابحث باسم المدينة أو البلد',
+    'Use custom coordinates or manual times': 'استخدام إحداثيات مخصّصة أو أوقات يدوية',
+    'Start reminders': 'بدء التذكيرات',
+    'Change settings': 'تغيير الإعدادات',
+    'Select a city to see your prayer times': 'اختر مدينة لعرض أوقات الصلاة',
+    'Calculating prayer times…': 'جارٍ حساب أوقات الصلاة…',
+    'No matching cities. Try custom coordinates.': 'لا توجد مدن مطابقة. جرّب الإحداثيات المخصّصة.',
+    'Could not calculate prayer times.': 'تعذّر حساب أوقات الصلاة.',
+    'London, UK': 'لندن، المملكة المتحدة',
+    'Birmingham, UK': 'برمنغهام، المملكة المتحدة',
+    'Edinburgh, UK': 'إدنبرة، المملكة المتحدة',
+    'Cairo, Egypt': 'القاهرة، مصر',
+    'Riyadh, Saudi Arabia': 'الرياض، السعودية',
+    'Dubai, UAE': 'دبي، الإمارات',
+    'Prayer reminders': 'تذكيرات الصلاة',
+    'Development preview. Notifications are simulated on this computer.': 'نسخة تجريبية. تتم محاكاة الإشعارات على هذا الكمبيوتر.',
+    'Next reminder': 'التذكير التالي',
+    'Loading…': 'جارٍ التحميل…',
+    'Pair this browser': 'إقران هذا المتصفح',
+    'Enter the eight-character code from the local preview terminal.': 'أدخل الرمز المكوّن من ثمانية أحرف من نافذة المعاينة المحلية.',
+    'Pair browser': 'إقران المتصفح',
+    'Calculate prayer times automatically': 'حساب أوقات الصلاة تلقائيًا',
+    'Automatic prayer time settings': 'إعدادات حساب أوقات الصلاة',
+    'Location': 'الموقع',
+    'Calculation method': 'طريقة الحساب',
+    'Muslim World League': 'رابطة العالم الإسلامي',
+    'ISNA': 'الجمعية الإسلامية لأمريكا الشمالية',
+    'Karachi': 'كراتشي',
+    'Latitude': 'خط العرض',
+    'Longitude': 'خط الطول',
+    'Asr convention': 'طريقة حساب العصر',
+    'Standard': 'القياسية',
+    'Hanafi': 'الحنفية',
+    'Summer twilight': 'الشفق صيفًا',
+    'Show unavailable times': 'إظهار الأوقات غير المتاحة',
+    'Angle-based night portion': 'جزء من الليل حسب الزاوية',
+    'Timezone': 'المنطقة الزمنية',
+    'Timezone name': 'اسم المنطقة الزمنية',
+    'Timezone set by the selected city': 'تُضبط المنطقة الزمنية بحسب المدينة المختارة',
+    'Search for a timezone…': 'ابحث عن منطقة زمنية…',
+    'Search by city or timezone': 'ابحث باسم المدينة أو المنطقة الزمنية',
+    'Type at least two characters to search.': 'اكتب حرفين على الأقل للبحث.',
+    'No matches. You can enter a full timezone name.': 'لا توجد نتائج. يمكنك إدخال الاسم الكامل للمنطقة الزمنية.',
+    'Prayer times': 'أوقات الصلاة',
+    'Save': 'حفظ',
+    'Test notification': 'اختبار الإشعار',
+    'Forget paired browsers': 'إلغاء إقران المتصفحات',
+    'Stop settings test': 'إيقاف اختبار الإعدادات',
+    'Use dark theme': 'استخدام المظهر الداكن',
+    'Use light theme': 'استخدام المظهر الفاتح',
+    'Fajr': 'الفجر', 'Dhuhr': 'الظهر', 'Asr': 'العصر', 'Maghrib': 'المغرب', 'Isha': 'العشاء',
+    'On': 'تشغيل',
+    'London': 'لندن', 'Birmingham': 'برمنغهام', 'Edinburgh': 'إدنبرة',
+    'Custom coordinates': 'إحداثيات مخصّصة',
+    'Unavailable today': 'غير متاح اليوم',
+    'Save to calculate': 'احفظ لحساب الوقت',
+    'All prayer reminders are off': 'جميع تذكيرات الصلاة متوقفة',
+    'Scheduling is off in this test': 'جدولة التذكيرات متوقفة في هذا الاختبار',
+    'No upcoming reminder': 'لا يوجد تذكير قادم',
+    'Enter a timezone such as Europe/London.': 'أدخل منطقة زمنية مثل Europe/London.',
+    'Settings saved.': 'تم حفظ الإعدادات.',
+    'Simulated notification: Athan test': 'إشعار تجريبي: اختبار الأذان',
+    'Saved on this PS5': 'تُحفظ الإعدادات على جهاز PS5 هذا',
+    'PS5 reminder test · Runs for three minutes': 'اختبار تذكيرات PS5 · يستمر ثلاث دقائق',
+    'PS5 settings test · Saves to this console': 'اختبار إعدادات PS5 · تُحفظ على هذا الجهاز',
+    'Stop Adhan': 'إيقاف الأذان',
+    'Pair this browser to view the schedule': 'أقرن هذا المتصفح لعرض الجدول',
+    'Browser paired.': 'تم إقران المتصفح.',
+    'Adhan is stopped': 'خدمة الأذان متوقفة',
+    'Forget every paired browser, including this one?': 'هل تريد إلغاء إقران جميع المتصفحات، بما فيها هذا المتصفح؟',
+    'Browsers forgotten. Open a new pairing window to pair again.': 'تم إلغاء الإقران. افتح نافذة إقران جديدة للمحاولة مجددًا.',
+    'Could not load Adhan settings': 'تعذّر تحميل إعدادات الأذان',
+    'Reminder status unavailable': 'حالة التذكيرات غير متاحة',
+    'Cannot reach Adhan. Reopen it from Media if the service has stopped.': 'تعذّر الاتصال بالأذان. أعد فتحه من قسم الوسائط إذا توقفت الخدمة.',
+    'Automatic reminders are off in this settings test.': 'التذكيرات التلقائية متوقفة في هذا الاختبار.',
+    'Check the PS5 clock and saved timezone.': 'تحقّق من ساعة جهاز PS5 والمنطقة الزمنية المحفوظة.',
+    'Could not save the reminder record.': 'تعذّر حفظ سجل التذكيرات.',
+    'Scheduled reminder sent.': 'تم إرسال التذكير المجدول.',
+    'The scheduled notification call failed.': 'تعذّر إرسال التذكير المجدول.',
+    'Open the page directly on the PS5 address.': 'افتح الصفحة مباشرةً باستخدام عنوان جهاز PS5.',
+    'Check the timezone and prayer times.': 'تحقّق من المنطقة الزمنية وأوقات الصلاة.',
+    'Settings changed. Reload the page before saving.': 'تغيّرت الإعدادات. أعد تحميل الصفحة قبل الحفظ.',
+    'Could not save. Previous settings are still active.': 'تعذّر الحفظ. ما زالت الإعدادات السابقة سارية.',
+    'Settings changed, but storage confirmation failed. Reload to check.': 'تغيّرت الإعدادات، لكن تعذّر تأكيد الحفظ. أعد التحميل للتحقّق.',
+    'Wait a few seconds before testing again.': 'انتظر بضع ثوانٍ قبل إعادة الاختبار.',
+    'Sent. Check your PS5 for a popup and blip.': 'تم الإرسال. تحقّق من ظهور الإشعار وسماع نغمته على جهاز PS5.',
+    'The PS5 notification call failed.': 'تعذّر إرسال إشعار PS5.',
+    'Adhan stopped.': 'توقفت خدمة الأذان.',
+    'Settings test stopped.': 'توقف اختبار الإعدادات.',
+    'Page unavailable.': 'الصفحة غير متاحة.',
+    'Test notification shown in this preview.': 'ظهر الإشعار التجريبي في هذه المعاينة.',
+    'Open the preview at its local address.': 'افتح المعاينة باستخدام عنوانها المحلي.',
+    'Pair this browser first.': 'أقرن هذا المتصفح أولًا.',
+    'Could not remember this browser.': 'تعذّر حفظ اقتران هذا المتصفح.',
+    'The code is wrong or the pairing window has closed.': 'الرمز غير صحيح أو انتهت مهلة الإقران.',
+    'Could not forget paired browsers.': 'تعذّر إلغاء إقران المتصفحات.',
+    'Settings changed in another tab. Reload the page before saving.': 'تغيّرت الإعدادات في تبويب آخر. أعد تحميل الصفحة قبل الحفظ.',
+    'Could not save. Your previous settings are still active.': 'تعذّر الحفظ. ما زالت إعداداتك السابقة سارية.',
+    'Choose manual or automatic prayer times.': 'اختر إدخال الأوقات يدويًا أو حسابها تلقائيًا.',
+    'Choose a calculation method and Asr convention.': 'اختر طريقة الحساب وطريقة حساب العصر.',
+    'Choose a summer twilight rule.': 'اختر قاعدة حساب الشفق صيفًا.',
+    'Enter valid latitude and longitude.': 'أدخل خط عرض وخط طول صالحين.',
+    'Choose a city or enter a custom location.': 'اختر مدينة أو أدخل موقعًا مخصّصًا.',
+    'Settings must be an object.': 'تنسيق الإعدادات غير صالح.',
+    'Include all five prayers.': 'أدرج الصلوات الخمس جميعها.',
+    'Invalid settings size.': 'حجم بيانات الإعدادات غير صالح.',
+    'Request failed. Try again.': 'تعذّر إكمال الطلب. حاول مرة أخرى.'
+  };
+  const dateWords = {
+    Sun:'الأحد', Mon:'الاثنين', Tue:'الثلاثاء', Wed:'الأربعاء', Thu:'الخميس', Fri:'الجمعة', Sat:'السبت',
+    Jan:'يناير', Feb:'فبراير', Mar:'مارس', Apr:'أبريل', May:'مايو', Jun:'يونيو',
+    Jul:'يوليو', Aug:'أغسطس', Sep:'سبتمبر', Oct:'أكتوبر', Nov:'نوفمبر', Dec:'ديسمبر', at:'الساعة'
+  };
+  function translate(text) {
+    if (root.lang !== 'ar') return text;
+    if (Object.prototype.hasOwnProperty.call(ar, text)) return ar[text];
+    const scheduled = /^(Fajr|Dhuhr|Asr|Maghrib|Isha) · (.+)$/i.exec(text);
+    if (!scheduled) {
+      const match = /^(Simulated notification:|Invalid settings for|Enter a valid time for|Set a time before enabling) (fajr|dhuhr|asr|maghrib|isha)\.?$/i.exec(text);
+      if (!match) return text;
+      const name = match[2][0].toUpperCase() + match[2].slice(1).toLowerCase();
+      const labels = {
+        'Simulated notification:': 'إشعار تجريبي:',
+        'Invalid settings for': 'إعدادات غير صالحة لصلاة',
+        'Enter a valid time for': 'أدخل وقتًا صالحًا لصلاة',
+        'Set a time before enabling': 'حدّد وقتًا قبل تفعيل تذكير صلاة'
+      };
+      return labels[match[1]] + ' ' + ar[name];
+    }
+    const prayer = scheduled[1][0].toUpperCase() + scheduled[1].slice(1).toLowerCase();
+    const date = scheduled[2].replace(/\b[A-Za-z]+\b/g, word => dateWords[word] ?? word);
+    return ar[prayer] + ' · ' + date;
+  }
+  function setText(element, text) {
+    element.dataset.text = text;
+    const translated = translate(text);
+    if (element.textContent !== translated) element.textContent = translated;
+  }
+  function applyLanguage(value) {
+    root.lang = value;
+    root.dir = value === 'ar' ? 'rtl' : 'ltr';
+    language.value = value;
+    document.title = translate('Prayer reminders');
+    document.querySelectorAll('[data-text]').forEach(element => setText(element, element.dataset.text));
+    document.querySelectorAll('[data-label]').forEach(element => {
+      const label = element.dataset.label;
+      const [, prayer, kind] = /^(Fajr|Dhuhr|Asr|Maghrib|Isha) (time|enabled)$/.exec(label) ?? [];
+      element.setAttribute('aria-label', prayer
+        ? value === 'ar'
+          ? (kind === 'time' ? 'وقت صلاة ' : 'تفعيل تذكير صلاة ') + ar[prayer]
+          : kind === 'time' ? prayer + ' time' : 'Enable ' + prayer
+        : translate(label));
+    });
+  }
+  language.addEventListener('change', () => {
+    applyLanguage(language.value);
+    if (!setup.hidden) listSetupCities();
+    refreshTimezoneLabels();
+    if (form.dataset.view === 'summary') renderDashboard(currentConfig);
+    try { localStorage.setItem('adhan-language', language.value); }
+    catch { /* The language can still change for this page. */ }
+  });
+
+  const theme = document.querySelector('#theme');
+  function selectTheme(value) {
+    root.dataset.theme = value;
+    setText(theme, value === 'light' ? 'Use dark theme' : 'Use light theme');
+  }
+  selectTheme(root.dataset.theme === 'light' ? 'light' : 'dark');
+  theme.addEventListener('click', () => {
+    const value = root.dataset.theme === 'light' ? 'dark' : 'light';
+    selectTheme(value);
+    try { localStorage.setItem('adhan-theme', value); }
+    catch { /* The theme can still change for this page. */ }
+  });
+
   const form = document.querySelector('#settings');
+  const setup = document.querySelector('#setup');
+  const citySearch = document.querySelector('#city-search');
+  const cityResults = document.querySelector('#city-results');
+  const setupCity = document.querySelector('#setup-city');
+  const modeHint = document.querySelector('#mode-hint');
+  const backToCity = document.querySelector('#back-to-city');
+  let hasPreview = false;
+  let currentConfig;
+  let previewSequence = 0;
+  let chosenCity = '';
+  let setupReady = false;
   const pairForm = document.querySelector('#pair');
   const pairCode = document.querySelector('#pair-code');
   const pairFeedback = document.querySelector('#pair-feedback');
   const forget = document.querySelector('#forget');
   const stop = document.querySelector('#stop');
   const timezone = document.querySelector('#timezone');
+  const timezoneChoice = document.querySelector('#timezone-choice');
+  const timezoneFields = document.querySelector('#timezone-fields');
+  const customTimezone = document.querySelector('#custom-timezone');
+  const timezoneResults = document.querySelector('#timezone-results');
+  const timezoneFeedback = document.querySelector('#timezone-feedback');
+  const cityTimezone = document.querySelector('#city-timezone');
+  const cityZoneName = document.querySelector('#city-zone-name');
   const next = document.querySelector('#next');
   const feedback = document.querySelector('#feedback');
   const preview = document.querySelector('#preview');
   const save = form.querySelector('[type=submit]');
+  const automatic = document.querySelector('#automatic');
+  const locationFields = document.querySelector('#location');
+  const coordinates = document.querySelector('#coordinates');
+  const city = document.querySelector('#city');
+  const editResults = document.querySelector('#edit-city-results');
+  const editCustom = document.querySelector('#edit-custom');
+  const selectedCity = document.querySelector('#selected-city');
+  const editCitySearch = document.querySelector('#edit-city-search');
+  const editCityFeedback = document.querySelector('#edit-city-feedback');
+  const latitude = document.querySelector('#latitude');
+  const longitude = document.querySelector('#longitude');
+  const method = document.querySelector('#method');
+  const asr = document.querySelector('#asr');
+  const highLatitude = document.querySelector('#high-latitude');
   const names = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
   let revision;
-  let lastDelivery;
+  const serviceStatus = document.querySelector('#service-status');
+  let refreshing = false;
+  let savingBells = false;
   let settingsWire = false;
   let nativeScheduling = false;
   let stopped = false;
+  let cities = {};
 
   for (const name of names) {
     const id = name.toLowerCase();
     const row = document.createElement('div');
     row.className = 'row';
-    row.innerHTML = `<label for="${id}-time">${name}</label>
-      <input type="time" id="${id}-time" aria-label="${name} time">
-      <label><input type="checkbox" id="${id}-enabled" aria-label="Enable ${name}"> On</label>`;
+    row.innerHTML = `<label for="${id}-time" data-text="${name}">${name}</label>
+      <span><input type="time" id="${id}-time" dir="ltr" data-label="${name} time">
+      <output id="${id}-calculated" dir="auto" hidden></output></span>
+      <label class="bell-toggle"><input type="checkbox" id="${id}-enabled" data-label="${name} enabled">
+      <span class="bell-icon" aria-hidden="true"><span class="bell-rim"></span><span class="bell-slash"></span></span></label>`;
     document.querySelector('#rows').append(row);
   }
-  for (const zone of Intl.supportedValuesOf?.('timeZone') ?? []) {
-    document.querySelector('#zones').append(new Option(zone, zone));
+  const commonZones = [
+    'Europe/London', 'Asia/Riyadh', 'Asia/Dubai', 'Africa/Cairo', 'Europe/Paris',
+    'Europe/Istanbul', 'Asia/Karachi', 'America/New_York', 'UTC'
+  ];
+  const zoneAliases = {
+    'Europe/London': 'UK Britain لندن بريطانيا',
+    'Asia/Riyadh': 'Saudi Arabia الرياض السعودية',
+    'Asia/Dubai': 'United Arab Emirates دبي الإمارات',
+    'Africa/Cairo': 'Egypt القاهرة مصر',
+    'Africa/Casablanca': 'Morocco الدار البيضاء المغرب',
+    'Africa/Algiers': 'Algeria الجزائر',
+    'Africa/Tunis': 'Tunisia تونس',
+    'Asia/Qatar': 'Doha الدوحة قطر',
+    'Asia/Kuwait': 'الكويت',
+    'Asia/Muscat': 'Oman مسقط عمان',
+    'Asia/Baghdad': 'Iraq بغداد العراق',
+    'Asia/Amman': 'Jordan عمّان الأردن',
+    'Asia/Beirut': 'Lebanon بيروت لبنان',
+    'Europe/Istanbul': 'Turkey إسطنبول تركيا',
+    'Europe/Paris': 'France باريس فرنسا',
+    'Asia/Karachi': 'Pakistan كراتشي باكستان',
+    'America/New_York': 'US نيويورك'
+  };
+  const zoneCities = JSON.parse(document.querySelector('#arabic-zone-cities').textContent);
+  const zoneRegions = {
+    Africa:'أفريقيا', America:'الأمريكتان', Antarctica:'القارة القطبية الجنوبية',
+    Arctic:'القطب الشمالي', Asia:'آسيا', Atlantic:'المحيط الأطلسي',
+    Australia:'أستراليا', Europe:'أوروبا', Indian:'المحيط الهندي', Pacific:'المحيط الهادئ'
+  };
+
+  function localizedZone(zone) {
+    if (root.lang !== 'ar' || !zone) return zone;
+    if (zone === 'UTC' || zone === 'Etc/UTC') return 'التوقيت العالمي المنسّق';
+    let canonical = zone;
+    if (!zoneCities[zone]) {
+      try { canonical = new Intl.DateTimeFormat('ar', {timeZone: zone}).resolvedOptions().timeZone; }
+      catch { /* Preserve typed identifiers unknown to this browser. */ }
+    }
+    const cityLabel = zoneCities[zone] ?? zoneCities[canonical];
+    if (!cityLabel) {
+      try {
+        return new Intl.DateTimeFormat('ar', {timeZone: zone, timeZoneName: 'longGeneric'})
+          .formatToParts(new Date()).find(part => part.type === 'timeZoneName')?.value ?? zone;
+      } catch { return zone; }
+    }
+    const region = zoneRegions[canonical.split('/')[0]];
+    return region ? region + ' / ' + cityLabel : cityLabel;
   }
 
+  const otherZone = new Option('', '__custom__');
+  setText(otherZone, 'Search for a timezone…');
+  const zones = new Set([...commonZones, ...Object.keys(zoneAliases), ...(Intl.supportedValuesOf?.('timeZone') ?? [])]);
+  for (const zone of commonZones) timezoneChoice.add(new Option(localizedZone(zone), zone));
+  timezoneChoice.add(otherZone);
+  let extraZone;
+  applyLanguage(root.lang);
+
+  function selectTimezone(zone) {
+    if (extraZone) extraZone.remove();
+    extraZone = undefined;
+    if (!commonZones.includes(zone)) {
+      extraZone = new Option(localizedZone(zone), zone);
+      timezoneChoice.add(extraZone, otherZone);
+    }
+    timezoneChoice.value = zone;
+    timezone.value = zone;
+    timezoneResults.replaceChildren();
+    setText(timezoneFeedback, '');
+  }
+
+  function searchTimezones() {
+    timezoneResults.replaceChildren();
+    const words = timezone.value.trim().toLowerCase().split(/[\s/_-]+/).filter(Boolean);
+    if (words.join('').length < 2) {
+      setText(timezoneFeedback, 'Type at least two characters to search.');
+      return;
+    }
+    const matches = [...zones].filter(zone => {
+      const searchText = (zone.replace(/[/_]/g, ' ') + ' ' + (zoneAliases[zone] ?? '') + ' ' + (zoneCities[zone] ?? '') + ' ' + localizedZone(zone)).toLowerCase();
+      return words.every(word => searchText.includes(word));
+    }).slice(0, 5);
+    for (const zone of matches) {
+      const row = document.createElement('li');
+      const choice = document.createElement('button');
+      choice.type = 'button';
+      choice.dir = 'auto';
+      choice.textContent = localizedZone(zone);
+      choice.addEventListener('click', () => {
+        selectTimezone(zone);
+        showTimezone();
+        timezoneChoice.focus();
+      });
+      row.append(choice);
+      timezoneResults.append(row);
+    }
+    setText(timezoneFeedback, matches.length ? '' : 'No matches. You can enter a full timezone name.');
+  }
+  timezone.addEventListener('input', searchTimezones);
+
+  function refreshTimezoneLabels() {
+    for (const option of timezoneChoice.options)
+      if (option !== otherZone) option.textContent = localizedZone(option.value);
+    showTimezone();
+    if (!customTimezone.hidden) searchTimezones();
+  }
+
+  function selectedCityZone() {
+    return automatic.checked ? cities[city.value]?.timezone : undefined;
+  }
+
+  function showTimezone() {
+    const cityZone = selectedCityZone();
+    cityTimezone.hidden = !cityZone;
+    timezoneFields.hidden = Boolean(cityZone);
+    timezoneChoice.disabled = Boolean(cityZone);
+    if (cityZone) cityZoneName.textContent = localizedZone(cityZone);
+    const custom = !cityZone && timezoneChoice.value === otherZone.value;
+    customTimezone.hidden = timezone.disabled = !custom;
+    timezone.required = custom;
+  }
+  timezoneChoice.addEventListener('change', () => {
+    const searching = timezoneChoice.value === otherZone.value;
+    if (searching) {
+      timezone.value = '';
+      searchTimezones();
+    }
+    showTimezone();
+    if (searching && !timezone.disabled) timezone.focus();
+  });
+
   async function request(path, options) {
-    const response = await fetch('/api/v1/' + path, options);
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error);
+    let response, data;
+    try {
+      response = await fetch('/api/v1/' + path, options);
+      data = await response.json();
+    } catch {
+      throw new Error('Request failed. Try again.');
+    }
+    if (!response.ok) throw new Error(data.error ?? 'Request failed. Try again.');
     return data;
   }
 
+  function showMode() {
+    const active = automatic.checked;
+    locationFields.hidden = locationFields.disabled = !active;
+    highLatitude.parentElement.hidden = !active;
+    coordinates.hidden = city.value !== 'custom';
+    latitude.required = longitude.required = active && !coordinates.hidden;
+    for (const name of names) {
+      const id = name.toLowerCase();
+      const readOnly = form.dataset.view === 'summary';
+      document.getElementById(id + '-time').hidden = active || readOnly;
+      document.getElementById(id + '-calculated').hidden = !active && !readOnly;
+    }
+    showTimezone();
+    const hint = active
+      ? city.value === 'custom' ? 'Enter latitude and longitude, choose the timezone, then save to calculate prayer times.' : ''
+      : 'Choose a timezone, enter your prayer times, then use the bells to enable the reminders you want.';
+    modeHint.hidden = !hint || form.dataset.view !== 'edit';
+    setText(modeHint, hint);
+  }
+  automatic.addEventListener('change', () => {
+    showMode();
+    ++previewSequence;
+    if (automatic.checked && cities[city.value]) previewEdit();
+    else if (currentConfig) {
+      showCalculated(currentConfig);
+      showSchedule(currentConfig);
+      setText(feedback, '');
+    }
+  });
+
+  function showCalculated(config) {
+    for (const name of names) {
+      const id = name.toLowerCase();
+      setText(document.getElementById(id + '-calculated'),
+        config.today ? config.today[id] ?? 'Unavailable today' :
+          automatic.checked ? 'Save to calculate' : config.prayers[id].time || 'No time set');
+    }
+  }
+
+  const dashboard = document.querySelector('#dashboard');
+  const cancelEdit = document.querySelector('#cancel-edit');
+  const overlay = document.querySelector('#city-overlay');
+  const locationButton = document.querySelector('#choose-location');
+  const dashLocation = document.querySelector('#dash-location');
+  const main = document.querySelector('main');
+  let fromDashboard = false;
+
+  function renderDashboard(config) {
+    const place = cities[config.calculation?.city]?.name ?? localizedZone(config.timezone);
+    setText(document.querySelector('#dash-city'), place);
+    const match = /^(fajr|dhuhr|asr|maghrib|isha) .*?(\d\d:\d\d)/i.exec(config.next ?? '');
+    const prayer = names.find(name => name.toLowerCase() === match?.[1].toLowerCase());
+    setText(document.querySelector('#dash-name'), prayer ?? next.dataset.text);
+    document.querySelector('#dash-time').textContent = match?.[2] ?? '';
+    for (const name of names) {
+      const row = document.getElementById(name.toLowerCase() + '-enabled').closest('.row');
+      row.classList.toggle('active', name === prayer);
+    }
+    const minutes = Math.ceil(config.nextSeconds / 60);
+    let remaining = '';
+    if (match && minutes >= 0) {
+      const h = Math.floor(minutes / 60), m = minutes % 60;
+      remaining = root.lang === 'ar'
+        ? '\u0628\u0639\u062f ' + (h ? h + ' \u0633 ' : '') + m + ' \u062f'
+        : 'In ' + (h ? h + ' hr ' : '') + m + ' min';
+    }
+    document.querySelector('#countdown').textContent = remaining;
+  }
+
+  function showSchedule(config) {
+    const enabled = Object.values(config.prayers).some(prayer => prayer.enabled);
+    const message = config.next ?? (!enabled ? 'All prayer reminders are off' :
+      settingsWire && !nativeScheduling ? 'Scheduling is off in this test' : 'No upcoming reminder');
+    setText(next, message);
+    if (form.dataset.view === 'summary') renderDashboard(config);
+  }
+
+  function showServiceStatus(message) {
+    const dashStatus = document.querySelector('#dash-status');
+    dashStatus.hidden = !message;
+    setText(dashStatus, message);
+    serviceStatus.hidden = !message;
+    setText(serviceStatus, message);
+  }
+
   function show(config) {
+    ++previewSequence;
+    currentConfig = config;
     revision = config.revision;
-    timezone.value = config.timezone;
+    selectTimezone(config.timezone);
+    automatic.checked = config.mode === 'automatic';
+    editCitySearch.value = '';
+    renderEditCities(config.calculation?.city ?? 'custom');
+    if (config.calculation) {
+      const spec = config.calculation;
+
+      latitude.value = spec.latitude;
+      longitude.value = spec.longitude;
+      method.value = spec.method;
+      asr.value = spec.asr;
+      highLatitude.value = spec.high_latitude ?? 'none';
+    }
+    showMode();
+    showCalculated(config);
     for (const [id, prayer] of Object.entries(config.prayers)) {
       document.getElementById(id + '-time').value = prayer.time;
       document.getElementById(id + '-enabled').checked = prayer.enabled;
     }
-    next.textContent = config.next ?? (settingsWire && !nativeScheduling ? 'Automatic reminders are off in this test' : 'No reminder scheduled');
+    showSchedule(config);
     save.disabled = false;
   }
 
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    save.disabled = true;
+  function settingsOptions() {
     const prayers = Object.fromEntries(names.map(name => {
       const id = name.toLowerCase();
       return [id, {time: document.getElementById(id + '-time').value,
                    enabled: document.getElementById(id + '-enabled').checked}];
     }));
-    try {
-      const zone = timezone.value.trim();
-      if (settingsWire) {
-        try { new Intl.DateTimeFormat('en', {timeZone: zone}); }
-        catch { throw new Error('Enter a timezone such as Europe/London.'); }
-      }
+    if (!automatic.checked) {
       const rows = Object.values(prayers);
-      const enabled = rows.reduce((mask, prayer, i) => mask | (prayer.enabled ? 1 << i : 0), 0);
-      const options = settingsWire
-        ? {headers: {'X-Adhan-Settings': [revision, zone, enabled, ...rows.map(prayer => prayer.time)].join('|')}}
-        : {headers: {'Content-Type': 'application/json'}, body: JSON.stringify({timezone: zone, prayers, revision})};
-      show(await request('config', {method: 'PUT', ...options}));
-      feedback.textContent = 'Settings saved.';
+      if (!rows.some(prayer => prayer.time))
+        throw new Error('Enter at least one prayer time or enable automatic calculation.');
+      if (rows.some(prayer => prayer.enabled && !prayer.time))
+        throw new Error('Set a time for each enabled prayer.');
+    }
+    const zone = selectedCityZone() ??
+      (timezoneChoice.value === otherZone.value ? timezone.value.trim() : timezoneChoice.value);
+    if (settingsWire) {
+      try { new Intl.DateTimeFormat('en', {timeZone: zone}); }
+      catch { throw new Error('Enter a timezone such as Europe/London.'); }
+    }
+    const rows = Object.values(prayers);
+    const enabled = rows.reduce((mask, prayer, i) => mask | (prayer.enabled ? 1 << i : 0), 0);
+    const wire = [revision, zone, enabled, ...rows.map(prayer => prayer.time)];
+    if (settingsWire && automatic.checked) {
+      const custom = city.value === 'custom';
+      wire.push(city.value, custom ? latitude.valueAsNumber : 0, custom ? longitude.valueAsNumber : 0,
+        method.value, asr.value, highLatitude.value);
+    }
+    const options = settingsWire
+      ? {headers: {'X-Adhan-Settings': wire.join('|')}}
+      : {headers: {'Content-Type': 'application/json'}, body: JSON.stringify({timezone: zone, prayers, revision,
+        mode: automatic.checked ? 'automatic' : 'manual',
+        calculation: automatic.checked ? {city: city.value, latitude: latitude.valueAsNumber,
+          longitude: longitude.valueAsNumber, method: method.value, asr: Number(asr.value),
+          high_latitude: highLatitude.value} : null})};
+    return {method: 'PUT', ...options};
+  }
+
+  // Give browser Back a real in-page destination when editing a saved setup.
+  function showView(view) {
+    const previous = form.dataset.view;
+    form.dataset.view = view;
+    if (view === 'edit' && previous === 'summary' && !history.state?.adhanEdit) {
+      history.pushState({adhanEdit: true}, '');
+    } else if (view !== 'edit' && history.state?.adhanEdit) {
+      history.back();
+    }
+    dashboard.hidden = view !== 'summary';
+    document.querySelector('.next').hidden = view === 'summary';
+    cancelEdit.hidden = view !== 'edit' || !hasPreview || !currentConfig?.timezone;
+    document.querySelector('#advanced').open = false;
+    if (view === 'summary') showSchedule(currentConfig);
+    form.dataset.ready = String(setupReady);
+    setup.hidden = view !== 'setup';
+    backToCity.hidden = view !== 'edit' || !hasPreview || Boolean(currentConfig?.timezone);
+    setText(save, view === 'setup' ? 'Start reminders' : 'Save');
+    save.disabled = view === 'setup' && !setupReady;
+
+    if (view !== 'edit') document.querySelector('#reset-confirmation').hidden = true;
+    showMode();
+  }
+
+  function beginSetup() {
+    ++previewSequence;
+    chosenCity = '';
+    setupReady = false;
+    automatic.checked = false;
+    renderEditCities('custom');
+    citySearch.value = '';
+    latitude.value = longitude.value = '';
+    method.value = 'mwl';
+    asr.value = '1';
+    highLatitude.value = 'none';
+    for (const name of names) document.getElementById(name.toLowerCase() + '-enabled').checked = true;
+    listSetupCities();
+    setText(next, 'Select a city to see your prayer times');
+    showServiceStatus('');
+    showView('setup');
+  }
+
+  function normalizeSearch(text) {
+    return text.normalize('NFD').toLowerCase().replace(/[\u0300-\u036f\u064b-\u065f\u0640]/g, '')
+      .replace(/[أإآ]/g, 'ا').replace(/\u0649/g, '\u064a').replace(/\u0629/g, '\u0647').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  }
+
+  let extendedSearch = false;
+  async function fetchCities(headers) {
+    const response = await fetch('/api/v1/cities', {headers});
+    if (!response.ok) throw new Error('Request failed. Try again.');
+    const text = await response.text();
+    for (const row of text.split('\n').filter(Boolean)) {
+      const [id, , , timezone, name, arabic, country, territory, keywords] = row.split('\t');
+      const info = {timezone, name: name + ', ' + country,
+        nameAr: (arabic || name) + '\u060c ' + territory, keywords};
+      cities[id] = info;
+      ar[info.name] = info.nameAr;
+    }
+  }
+
+  function searchOnInput(field, render, feedback) {
+    let timer;
+    field.addEventListener('input', () => {
+      clearTimeout(timer);
+      const query = normalizeSearch(field.value);
+      render();
+      if (!extendedSearch || !query) return;
+      const bytes = new TextEncoder().encode(query);
+      if (bytes.length > 256 || query.split(' ').length > 16) return;
+      const hex = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+      timer = setTimeout(async () => {
+        try {
+          await fetchCities({'X-City-Search': hex});
+          if (normalizeSearch(field.value) === query) render();
+        } catch {
+          if (normalizeSearch(field.value) === query) setText(feedback, 'Request failed. Try again.');
+        }
+      }, 180);
+    });
+  }
+
+  // One missing, extra or substituted character in a longer city name.
+  function nearCity(query, label) {
+    if (!label || query[0] !== label[0] || Math.abs(query.length - label.length) > 1) return false;
+    const a = Array.from(query), b = Array.from(label);
+    let i = 0;
+    while (i < a.length && a[i] === b[i]) i++;
+    return a.slice(i + Number(a.length >= b.length)).join('') ===
+      b.slice(i + Number(b.length >= a.length)).join('');
+  }
+
+  function matchingCities(query) {
+    const terms = normalizeSearch(query).split(' ').filter(Boolean);
+    if (!terms.length) return Object.entries(cities);
+    const aliases = {
+      london: 'United Kingdom Britain بريطانيا',
+      birmingham: 'United Kingdom Britain بريطانيا',
+      edinburgh: 'United Kingdom Britain Scotland بريطانيا اسكتلندا',
+      casablanca: 'Casa Dar el Beida الدار البيضاء كازابلانكا المغرب',
+      dubai: 'United Arab Emirates دولة الامارات',
+      riyadh: 'Saudi KSA المملكة العربية السعودية'
+    };
+    const ranked = [];
+    const phrase = terms.join(' ');
+    const fuzzy = terms.length === 1 && Array.from(phrase).length >= 5;
+    for (const [id, info] of Object.entries(cities)) {
+      const labels = [normalizeSearch(info.name.split(',')[0]),
+        normalizeSearch((info.nameAr ?? ar[info.name] ?? '').split('،')[0])];
+      if (info.keywords) labels.push(...info.keywords.split('|').slice(0, -1));
+      const matchText = normalizeSearch([info.name, info.nameAr, ar[info.name], id, aliases[id], info.keywords, info.name.endsWith(', United Kingdom') ? 'UK Britain' : ''].filter(Boolean).join(' '));
+      let rank;
+      if (terms.every(term => matchText.includes(term))) {
+        rank = labels.includes(phrase) ? 0 : labels.some(label => label.startsWith(phrase)) ? 1 : 2;
+      } else if (fuzzy && labels.some(label => nearCity(phrase, label))) {
+        rank = 3;
+      } else continue;
+      ranked.push({id, info, rank});
+    }
+    ranked.sort((a, b) => a.rank - b.rank);
+    return ranked.map(({id, info}) => [id, info]);
+  }
+
+  function searchHint(matches, query, limit) {
+    if (!matches.length) return 'This city is not in the offline list. Try another city or use custom coordinates.';
+    return query.trim() && matches.length > limit ? 'More cities match. Type more to narrow the results.' : '';
+  }
+
+  function renderCityButtons(field, results, hint, selected, choose) {
+    const matches = matchingCities(field.value);
+    results.replaceChildren();
+    for (const [id, info] of matches.slice(0, 8)) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      setText(button, info.name);
+      button.setAttribute('aria-pressed', String(id === selected));
+      button.addEventListener('click', () => choose(id, button));
+      results.append(button);
+    }
+    setText(hint, searchHint(matches, field.value, 8));
+  }
+
+  function renderEditCities(selected = city.value) {
+    city.value = selected;
+    setText(selectedCity, cities[selected]?.name ?? 'Custom coordinates');
+    editCustom.hidden = selected === 'custom';
+    renderCityButtons(editCitySearch, editResults, editCityFeedback, selected, chooseEditCity);
+  }
+
+  async function previewEdit() {
+    if (form.dataset.view !== 'edit' || !automatic.checked || !cities[city.value]) return;
+    const sequence = ++previewSequence;
+    setText(feedback, 'Calculating prayer times…');
+    try {
+      const result = await request('preview', settingsOptions());
+      if (sequence !== previewSequence) return;
+      if (!Object.values(result.today ?? {}).some(Boolean)) throw new Error('Could not calculate prayer times.');
+      showCalculated(result);
+      showSchedule(result);
+      setText(feedback, 'Preview only. Save to apply.');
     } catch (error) {
-      feedback.textContent = error.message;
+      if (sequence !== previewSequence) return;
+      showCalculated({today: {}});
+      setText(next, 'No upcoming reminder');
+      setText(feedback, error.message);
+    }
+  }
+
+  function openPicker(direct) {
+    fromDashboard = direct;
+    editCitySearch.value = '';
+    renderEditCities();
+    overlay.hidden = false;
+    main.inert = true;
+    document.body.style.overflow = 'hidden';
+    document.querySelector('#close-picker').focus();
+  }
+
+  function closePicker(selected = false) {
+    if (overlay.hidden) return;
+    overlay.hidden = true;
+    main.inert = false;
+    document.body.style.overflow = '';
+    if (selected && fromDashboard) showView('edit');
+    (fromDashboard && !selected ? dashLocation : locationButton).focus();
+  }
+
+  locationButton.addEventListener('click', () => openPicker(false));
+  dashLocation.addEventListener('click', () => {
+    if (automatic.checked) openPicker(true);
+    else showView('edit');
+  });
+  document.querySelector('#close-picker').addEventListener('click', () => closePicker());
+  overlay.addEventListener('click', e => { if (e.target === overlay) closePicker(); });
+  overlay.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closePicker();
+    } else if (event.key === 'Tab') {
+      const controls = Array.from(overlay.querySelectorAll('input,button')).filter(el => !el.hidden);
+      const first = controls[0], last = controls[controls.length - 1];
+      if (event.shiftKey && event.target === first || !event.shiftKey && event.target === last) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+    }
+  });
+  function discardEdit() {
+    if (!overlay.hidden) closePicker();
+    show(currentConfig);
+    showView('summary');
+    setText(feedback, '');
+    document.querySelector('#change-settings').focus();
+  }
+  cancelEdit.addEventListener('click', discardEdit);
+  window.addEventListener('popstate', () => {
+    if (form.dataset.view === 'edit' && !cancelEdit.hidden && !stopped) discardEdit();
+    else if (history.state?.adhanEdit && form.dataset.view === 'summary' && !stopped)
+      showView('edit');
+  });
+  document.addEventListener('keydown', event => {
+    if (event.defaultPrevented || stopped || !['Escape', 'BrowserBack', 'GoBack'].includes(event.key)) return;
+    if (!overlay.hidden) {
+      event.preventDefault();
+      closePicker();
+    } else if (form.dataset.view === 'edit' && !cancelEdit.hidden) {
+      event.preventDefault();
+      discardEdit();
+    }
+  });
+
+  const bells = names.map(name => document.getElementById(name.toLowerCase() + '-enabled'));
+  function bellsChanged() {
+    return bells.some((bell, i) => bell.checked !== currentConfig.prayers[names[i].toLowerCase()].enabled);
+  }
+  document.querySelector('#rows').addEventListener('change', async event => {
+    if (event.target.type !== 'checkbox' || form.dataset.view !== 'summary' || savingBells || stopped) return;
+    savingBells = true;
+    const change = document.querySelector('#change-settings');
+    change.disabled = dashLocation.disabled = true;
+    setText(feedback, '');
+    try {
+      // A second click during a write stays visible and uses the returned revision.
+      while (bellsChanged()) {
+        const requested = bells.map(bell => bell.checked);
+        const updated = await request('config', settingsOptions());
+        if (requested.some((enabled, i) => updated.prayers[names[i].toLowerCase()].enabled !== enabled))
+          throw new Error('Request failed. Try again.');
+        currentConfig = updated;
+        revision = updated.revision;
+        showSchedule(updated);
+        showCalculated(updated);
+      }
+    } catch (error) {
+      show(currentConfig);
+      setText(feedback, error.message);
     } finally {
-      save.disabled = false;
+      savingBells = false;
+      change.disabled = dashLocation.disabled = false;
+    }
+  });
+
+  function chooseEditCity(id, button) {
+    closePicker(true);
+    city.value = id;
+    setText(selectedCity, cities[id].name);
+    editCustom.hidden = false;
+    for (const item of editResults.children) item.setAttribute('aria-pressed', String(item === button));
+    showMode();
+    previewEdit();
+  }
+
+  editCustom.addEventListener('click', () => {
+    closePicker(true);
+    ++previewSequence;
+    editCitySearch.value = '';
+    renderEditCities('custom');
+    showMode();
+    showCalculated({});
+    setText(feedback, '');
+    showSchedule(currentConfig);
+    latitude.focus();
+  });
+  for (const input of [method, asr, highLatitude]) input.addEventListener('change', previewEdit);
+  editCitySearch.addEventListener('keydown', event => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      editResults.firstElementChild?.focus();
+    }
+  });
+  searchOnInput(editCitySearch, () => renderEditCities(), editCityFeedback);
+
+  function listSetupCities() {
+    renderCityButtons(citySearch, cityResults, setupCity, chosenCity, chooseSetupCity);
+  }
+  searchOnInput(citySearch, listSetupCities, setupCity);
+
+  async function chooseSetupCity(id, button) {
+    const sequence = ++previewSequence;
+    chosenCity = id;
+    for (const option of cityResults.children) option.setAttribute('aria-pressed', String(option === button));
+    setupReady = false;
+    showView('setup');
+    setText(setupCity, 'Calculating prayer times…');
+    automatic.checked = true;
+    renderEditCities(id);
+    showMode();
+    try {
+      const result = await request('preview', settingsOptions());
+      if (sequence !== previewSequence) return;
+      if (!Object.values(result.today ?? {}).some(Boolean)) throw new Error('Could not calculate prayer times.');
+      showCalculated(result);
+      showSchedule(result);
+      setText(setupCity, cities[id].name);
+      setupReady = true;
+      showView('setup');
+    } catch (error) {
+      if (sequence === previewSequence) {
+        setText(setupCity, error.message);
+        setText(next, 'Select a city to see your prayer times');
+      }
+    }
+  }
+
+  function openAlternateSetup(calculate) {
+    ++previewSequence;
+    automatic.checked = calculate;
+    if (calculate) renderEditCities('custom');
+    for (const name of names) document.getElementById(name.toLowerCase() + '-enabled').checked = calculate;
+    showCalculated(currentConfig);
+    showView('edit');
+    setText(next, 'No upcoming reminder');
+  }
+  document.querySelector('#manual-setup').addEventListener('click', () => openAlternateSetup(false));
+  document.querySelector('#coordinates-setup').addEventListener('click', () => openAlternateSetup(true));
+  backToCity.addEventListener('click', beginSetup);
+  document.querySelector('#change-settings').addEventListener('click', () => showView('edit'));
+
+  const reset = document.querySelector('#reset-settings');
+  const confirmation = document.querySelector('#reset-confirmation');
+  const confirmReset = document.querySelector('#confirm-reset');
+  document.querySelector('#cancel-reset').addEventListener('click', () => {
+    confirmation.hidden = true;
+    reset.focus();
+  });
+  reset.addEventListener('click', () => {
+    confirmation.hidden = false;
+    document.querySelector('#cancel-reset').focus();
+  });
+  confirmReset.addEventListener('click', async () => {
+    confirmReset.disabled = true;
+    try {
+      show(await request('config/reset', {method: 'POST', headers: {'X-Adhan-Revision': String(revision)}}));
+      beginSetup();
+      setText(feedback, 'Settings reset. Choose a city to start again.');
+      citySearch.focus();
+    } catch (error) {
+      setText(feedback, error.message);
+    } finally {
+      confirmReset.disabled = false;
+    }
+  });
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (form.dataset.view === 'summary' || (form.dataset.view === 'setup' && !setupReady)) return;
+    ++previewSequence;
+    save.disabled = true;
+    try {
+      show(await request('config', settingsOptions()));
+      if (hasPreview) showView('summary');
+      setText(feedback, 'Settings saved.');
+    } catch (error) {
+      setText(feedback, error.message);
+    } finally {
+      save.disabled = form.dataset.view === 'setup' && !setupReady;
     }
   });
 
@@ -133,11 +1456,13 @@
     const button = event.currentTarget;
     button.disabled = true;
     try {
-      const result = await request('test/notification', {method: 'POST'});
-      preview.textContent = result.simulated ? 'Simulated notification: Athan test' : '';
-      feedback.textContent = result.message;
+      const result = await request('test/notification', {
+        method: 'POST', headers: {'X-Adhan-Language': root.lang}
+      });
+      setText(preview, result.simulated ? 'Simulated notification: Athan test' : '');
+      setText(feedback, result.message);
     } catch (error) {
-      feedback.textContent = error.message;
+      setText(feedback, error.message);
     } finally {
       button.disabled = false;
     }
@@ -145,17 +1470,34 @@
   async function load() {
     const browser = await request('browser');
     settingsWire = browser.settingsWire === true;
+    if (browser.cities && !Object.keys(cities).length) {
+      cities = browser.cities;
+      for (const info of Object.values(cities))
+        if (info.nameAr) ar[info.name] = info.nameAr;
+      renderEditCities();
+      document.querySelector('#automatic-option').hidden = false;
+    }
     nativeScheduling = browser.scheduling === true;
-    if (settingsWire) document.querySelector('#mode').textContent = browser.persistentService
+    if (settingsWire) setText(document.querySelector('#mode'), browser.persistentService
       ? 'Saved on this PS5'
-      : nativeScheduling ? 'PS5 reminder test · Runs for three minutes' : 'PS5 settings test · Saves to this console';
-    if (browser.persistentService) stop.textContent = 'Stop Adhan';
+      : nativeScheduling ? 'PS5 reminder test · Runs for three minutes' : 'PS5 settings test · Saves to this console');
+    if (browser.persistentService) setText(stop, 'Stop Adhan');
     stop.hidden = !settingsWire;
     pairForm.hidden = browser.authenticated;
     form.hidden = !browser.authenticated;
     forget.hidden = !browser.pairing;
-    if (browser.authenticated) show(await request('config'));
-    else next.textContent = 'Pair this browser to view the schedule';
+    hasPreview = browser.preview === true && Object.keys(cities).length > 0;
+    if (browser.authenticated) {
+      extendedSearch = browser.citySearch === true;
+      const config = await request('config');
+      const saved = config.calculation?.city;
+      if (extendedSearch && saved && saved !== 'custom' && !cities[saved])
+        await fetchCities({'X-City-ID': saved});
+      show(config);
+      reset.hidden = !hasPreview;
+      if (hasPreview && !currentConfig.timezone) beginSetup();
+      else if (hasPreview) showView('summary');
+    } else setText(next, 'Pair this browser to view the schedule');
   }
   pairForm.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -164,11 +1506,11 @@
     try {
       await request('pair', {method: 'POST', headers: {'X-Adhan-Code': pairCode.value.toLowerCase()}});
       pairCode.value = '';
-      pairFeedback.textContent = '';
+      setText(pairFeedback, '');
       await load();
-      feedback.textContent = 'Browser paired.';
+      setText(feedback, 'Browser paired.');
     } catch (error) {
-      pairFeedback.textContent = error.message;
+      setText(pairFeedback, error.message);
     } finally {
       button.disabled = false;
     }
@@ -177,33 +1519,51 @@
     try {
       const result = await request('service/stop', {method: 'POST'});
       stopped = true;
-      for (const button of form.querySelectorAll('button')) button.disabled = true;
-      feedback.textContent = result.message;
+      setText(next, 'Adhan is stopped');
+      showServiceStatus('');
+      for (const button of form.querySelectorAll('button,input')) button.disabled = true;
+      setText(feedback, result.message);
     } catch (error) {
-      feedback.textContent = error.message;
+      setText(feedback, error.message);
     }
   });
   forget.addEventListener('click', async () => {
-    if (!confirm('Forget every paired browser, including this one?')) return;
+    if (!confirm(translate('Forget every paired browser, including this one?'))) return;
     try {
       await request('pair/forget', {method: 'POST'});
       await load();
-      pairFeedback.textContent = 'Browsers forgotten. Open a new pairing window to pair again.';
+      setText(pairFeedback, 'Browsers forgotten. Open a new pairing window to pair again.');
     } catch (error) {
-      feedback.textContent = error.message;
+      setText(feedback, error.message);
     }
   });
-  load().catch(error => { next.textContent = error.message; });
+  load().catch(() => { setText(next, 'Could not load Adhan settings'); });
   setInterval(async () => {
-    if (form.hidden || stopped || (settingsWire && !nativeScheduling)) return;
+    if (form.hidden || stopped || savingBells || refreshing || (hasPreview && form.dataset.view !== 'summary') || (settingsWire && !nativeScheduling)) return;
+    refreshing = true;
+    const displayedRevision = revision;
     try {
-      const [status, config] = await Promise.all([request('status'), request('config')]);
-      next.textContent = config.next ?? 'No reminder scheduled';
-      if (status.message !== lastDelivery && status.message !== 'Waiting for a reminder.') {
-        preview.textContent = status.message;
+      const [status, config] = await Promise.all([
+        request('status', {cache: 'no-store'}),
+        request('config', {cache: 'no-store'})
+      ]);
+      if (savingBells || stopped || !overlay.hidden || form.hidden || (hasPreview && form.dataset.view !== 'summary') || displayedRevision !== revision) return;
+      if (config.revision !== revision) {
+        await load();
+        return;
       }
-      lastDelivery = status.message;
-    } catch { /* An explicit action reports connection errors. */ }
+      currentConfig = config;
+      showSchedule(config);
+      showCalculated(config);
+      showServiceStatus(status.message === 'Waiting for a reminder.' ? '' : status.message);
+    } catch {
+      if (!stopped && !form.hidden) {
+        setText(next, 'Reminder status unavailable');
+        showServiceStatus('Cannot reach Adhan. Reopen it from Media if the service has stopped.');
+      }
+    } finally {
+      refreshing = false;
+    }
   }, 3000);
 </script>
 </html>

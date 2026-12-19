@@ -409,3 +409,209 @@ Added the long-running build mode, launcher handshake and Stop Adhan control. Bu
 ## 2026-12-05 — Gameplay scheduler checkpoint
 
 The user requested a commit and push before extended lifecycle testing. Included the native scheduler, timezone generator, long-running Media build, Stop Adhan control and console evidence. All 55 host tests passed and the installed service build checksum matched. Reviewed the staged index and diff for private data and generated artifacts. Next run a longer active session, then check rest and resume separately.
+
+## 2026-12-05 — PS5 browser settings launcher
+
+The user requested opening the settings page on the PS5 itself from Media. Reviewed the pinned SDK browser sample. Added a browser-launcher mode to probes/toast/media-launcher.cpp and tools/build-media-launcher.sh. Built and hash-verified the package. The service executable and other assets match the previous build. All 55 host tests passed. Console browser launch and controller input await a title test.
+
+The user authorized a launcher-only update. The upload and attempted restoration both returned HTTP 409. Readback verified the old launcher was still in place, so no recovery write was needed. Prospero Manager had one running and four queued file jobs. At the user's request paused the update until the transfers finish. Updated compatibility and status. No copy jobs were interrupted and no commit or push occurred.
+
+The user reported Prospero Manager was ready. Verified the queue, replaced only Adhan's launcher, and confirmed its hash. The user opened the page on the PS5 and could edit inputs with the controller. They clarified that the visible native launcher screen before the browser is still different from the browser-only Media shortcut they want. Recorded the working path and the remaining browser-only cold-start question. No commit or push.
+
+## 2026-12-06 — Browser-only Media shortcut
+
+The user approved a separate test shortcut. Added a narrow shortcut build mode to the installer and sender. The pinned SDK title registration API links, and all 55 host tests passed. No title or folder collision was detected. The first send failed at connect with zero bytes transferred. Next retry when the loader is available and check the warm and stopped service cases. No commit or push.
+
+After the user enabled ELF Loader, two complete transfers produced no startup reply. Neither a title entry nor a new app folder appeared under the SDK sample's install root. Staged just the test shortcut's icon and metadata through the existing ShadowMount root and verified both by readback. A normal scan did not produce the title in the subsequent registration checks. Updated the compatibility record and status. Browser-only selection and cold startup remain blocked on registration. No change to the working Adhan title, commit or push.
+
+The user confirmed only the original Adhan tile is visible. Compared Web File Manager and the staged test metadata and reviewed title-specific ShadowMount messages. The metadata shape matched, and ShadowMount logged two source mount failures despite copying the test metadata. Recorded the blocker. Next look for a supported direct-registration route. No console writes, commit or push in this follow-up.
+
+The user retried discovery in ShadowMount and saw an installation attempt. The test tile still did not appear in Media. Updated the compatibility record. The original Adhan tile remains the working entry point. Next investigate direct shortcut registration. No console writes, commit or push.
+
+## 2026-12-06 — Shortcut registration checkpoints
+
+The user approved the diagnostic. Added fixed startup checkpoints to the shortcut installer. The loader transferred the ELF and returned the entry checkpoint, then timed out before symbol resolution was confirmed. A resident-symbol-only retry returned -4 and stopped before modifying files because at least one registration symbol was unavailable. Updated compatibility and status. Browser-only registration remains blocked. No commit, push or change to the working tile.
+
+## 2026-12-06 — Quiet browser handoff
+
+The user approved trying a launcher without the visible native screen. Added a quiet-browser mode in probes/toast/media-launcher.cpp and tools/build-media-launcher.sh. It attempts the browser handoff before starting the renderer and uses the existing screen for error reporting. The package built successfully, the scheduler and title assets retained their hashes, and all 55 host tests passed. Next update the exact launcher with approval, then observe the PS5 shell transition and browser. No console write, commit or push.
+
+The user confirmed Adhan was closed. Backed up and replaced only the launcher, verified its hash and confirmed that the other package files matched. The user opened the tile and saw the prayer settings page directly. Updated the compatibility record and status. Cold service startup remains unverified for this launcher. No commit or push.
+
+## 2026-12-06 — Settings over the PS5 menu
+
+The user requested a dimmed PS5 menu behind the browser. Added the menu-overlay build mode and a launcher exit after an accepted browser request. Built the package, verified unchanged service and assets, and passed all 55 host tests. After approval and app closure, backed up and replaced only the launcher and verified its readback. The user confirmed the settings page remained visible over the faded PS5 menu. Updated compatibility and status. Next verify the same handoff starting with the service stopped. No commit or push.
+
+## 2026-12-06 — Automatic prayer times preview
+
+The user approved automatic calculation using a city or coordinates in addition to timezone. Added the host calculator and location, method and Asr controls in tools/prayer-preview.py and tools/prayer-preview.html. Updated the specification and tests. An initial test selected yesterday's occurrence and failed. Corrected the fixture to select the first prayer after setup. All 57 host tests passed, including unavailable summer twilight and the London solar reference checks. Native calculation and high-latitude adjustment remain open. No console update, commit or push.
+
+The user approved continuing with validation. Added optional angle-based night portions in the host calculator and settings page. The web lookup could not open the reference API, but the public test coordinates worked through the command-line request. Checked all five times against winter and summer reference results for London. All 58 host tests passed, including the case where polar conditions leave twilight unavailable. Next port the verified behavior to the native scheduler. No console update, commit or push.
+
+## 2026-12-06 — Native automatic prayer times
+
+Ported the solar calculations to probes/toast/solar-times.h and integrated them with the native scheduler, settings store and shared page. The first link could not find a separate libm. The pinned SDK's libc exports provided the needed math functions. Cross-built the isolated test and the main package. The main package service exceeded the prior 256 KiB launcher limit, so raised the bounded transfer and package checks to 512 KiB. All 58 host tests passed. A focused native-source host run verified legacy manual settings, automatic save and restart, and ten reference values. Next send the isolated preview with approval, without replacing the installed tile.
+
+With approval, sent the three-minute preview to port 18081. The PS5 matched all ten fixed reference values to the minute. Served the page, saved a public London automatic example with all reminders off, and verified the readback from isolated storage. The existing title and settings were not changed. Updated compatibility and status. Next prepare backup and rollback for an authorized Media upgrade. No commit or push.
+
+The user confirmed all five calculated times were visible in their browser on the PS5-hosted preview.
+
+## 2026-12-06 — Automatic prayer times Media upgrade
+
+The user approved backing up the Adhan settings, updating the installed Media tile and testing one automatic reminder during gameplay. WSL Git status confirmed existing work in progress. Prospero Manager was reachable from Ubuntu WSL after the Windows check failed. The user confirmed the tile was closed. The running Adhan service returned HTTP 403 to two stop attempts, so the update stopped before backing up or writing console files. Next use the browser's Stop Adhan control and verify the service is down before updating. No commit or push.
+
+The user stopped the service from the browser. Saved a private backup of both executables, the settings record and the reminder ledger. Prospero Manager rejected a normal upload and the textual overwrite flag with HTTP 409 because the destination existed. The numeric overwrite flag succeeded. Verified readback of both new executables and checked that both data files still matched the backup. Next open the updated tile and run one automatic reminder in active gameplay.
+
+The user confirmed the updated automatic checkbox was visible in the PS5 browser and on their computer. The regular service also returned the new page and automatic city metadata, and read the legacy manual settings. A temporary gameplay trial aborted before delivery when the test script's timing or next-reminder assertion failed. The exact assertion was not captured. The script restored both data files byte for byte and verified permissions after stopping Adhan. A retry reached no listener and made no settings changes. Next confirm what the Media tile displays when relaunched and verify that the regular service is reachable before arming another test. No commit or push.
+
+The next Media launch succeeded and the regular service read the restored manual settings. With the user in active gameplay, temporarily enabled one automatic Isha at 18:08 UTC using synthetic coordinates. The API showed Isha as the next reminder at the calculated minute, but the scheduler never reported delivery during the polling window. Stopped the service and restored and read back both original data files. Awaiting the user's observation. Next capture the scheduler status and ledger before restoring the settings to distinguish a clock, storage or delivery issue.
+
+## 2026-12-06 — Missed automatic reminder follow-up
+
+The user reported that no popup appeared in gameplay. A host test using the native C scheduler and generated timezone data with a simulated clock selected automatic Isha at the calculated minute and did not repeat it. The hardware failure remains unexplained. The next console diagnostic needs the live scheduler status and saved reminder record before cleanup. No console changes, commit or push.
+
+## 2026-12-06 — Automatic reminder clock diagnostic
+
+The 2026-12-06 diagnostic took a fresh private snapshot before changing settings. The existing ledger covered all five prayers for the current UTC civil date, so the retry used a synthetic location and a timezone already on the following civil date. The PS5 recorded the new revision without claiming the prayer. Its recorded apply time was 139 seconds later than the development host's setup time, and the next reminder was not on the expected civil date. The test stopped and restored both original files with verified readback. The first restart attempt found Adhan absent while ELF Loader was reachable. A deliberate Media launch restored reachability. Next schedule using the measured offset and confirm the future due time against the PS5's recorded apply time.
+
+2026-12-06. The clock-adjusted gameplay diagnostic passed. On the existing Media build, Adhan calculated Dhuhr using a temporary synthetic location, showed it due 107 seconds after the console accepted the settings, persisted its claim, and reported a successful send. The user confirmed the popup and audible blip in active gameplay. The measured clock difference was again 139 seconds. Restored and verified the two fresh pre-test records and stopped Adhan. No console binaries changed, commit or push. Next verify one automatic reminder starting from the Media tile after a full reboot, then evaluate optional startup and duplicate-instance behavior.
+
+## 2026-12-06 — Reboot test and clock reference
+
+On 2026-12-06 the PS5 recorded the test settings about 139 seconds (2 minutes 19 seconds) ahead of the development PC on two checks. This is a measured difference for that session. For future timed tests, measure again and confirm that the due time is still in the future on the PS5 when the settings take effect.
+
+The user reports that a full power cycle requires their usual homebrew startup first. The reboot test starts after that setup is ready and ELF Loader is available. Open Adhan from Media, then confirm one automatic prayer reminder during active gameplay. Automatic startup before homebrew initialization is outside this test. Any optional auto-start should run as part of the existing homebrew startup and be tested separately.
+
+Updated the project notes and checked the diff. No console test or configuration change in this session.
+
+## 2026-12-06 — Post-reboot Media test
+
+2026-12-06. Post-reboot Media test passed. The user confirmed a full PS5 restart followed by their usual homebrew setup, opened Adhan from Media and entered active gameplay. The installed service read the original manual settings and scheduled one temporary automatic Dhuhr using a synthetic location. Dhuhr was due 82 seconds after settings took effect on the console. The service persisted the claim and reported a successful send. The user confirmed the popup and audible blip. The PC-to-console check again showed the PS5 ahead by about 138 seconds. Restored and read back both pre-test files, then confirmed Adhan was stopped. No binary change, commit or push. Next evaluate optional startup after homebrew initialization and verify that opening the Media tile reuses the same service.
+
+## 2026-12-06 — Default auto-start preference
+
+The user chose a **Start Adhan with homebrew** checkbox checked by default. Recorded the accepted behavior in PROJECT_SPEC.md and docs/DECISIONS.md and updated docs/STATUS.md. The choice applies to supported startup setups. Next verify registration and opt-out behavior on hardware. Documentation only.
+
+## Payload Manager Autoload trial
+
+2026-12-06. Prepared an ignored, hash-verified copy of the exact Adhan service used in the successful Media test for a temporary Payload Manager Autoload trial. The console answered the documented read-only info request as Payload Manager 0.6.6, API level 1. Its public API documents installed-payload status, update and launch, and has no startup registration endpoint. Use the supported Autoload UI for the compatibility trial. Next add only the Adhan test entry, start Payload Manager after reboot without opening Adhan, and compare the service process before and after opening Media. Remove the test Autoload entry afterward. No console files or startup settings changed.
+
+## 2026-12-06 — Focus on Adhan itself
+
+The user deferred auto-start and asked to focus on the core app. Updated tools/prayer-preview.html to show actionable reminder and service status and ignore an in-flight poll after stop or a settings save. Updated the status, decision and specification notes. All 58 host tests passed. WSL had no Node binary for the script check, so ran the JavaScript syntax check with Windows Node successfully. Cross-built the native Adhan service. No deployment, commit or push. Next verify the status behavior in the PS5 browser.
+
+## Adhan status page on PS5
+
+2026-12-06. Installed the updated status-page service in the existing Adhan Media tile. The replacement service SHA-256 was 0495b673e7ba0ab3f706bf6eb18337f7b3a0f71e454da936da6be89715af92ab. Verified the private backup and confirmed the launcher and other package assets already matched. Replaced only the service and verified readback. The settings and reminder records matched the backup at installation. The regular service served the revised page and provided an upcoming reminder from the existing schedule. In the PS5 browser the user saved the same fields, confirmed the next reminder remained visible, and confirmed that Stop Adhan showed the stopped state. An unexpected connection loss and recovery remains untested on the PS5. Auto-start remains deferred. No commit or push.
+
+## 2026-12-06 — Responsive automatic settings layout
+
+The user reported excess vertical scrolling in automatic mode. Updated tools/prayer-preview.html to put the calculation controls next to the prayer list on wider screens. Related fields share a row where space permits, with responsive stacking and visible focus. All 58 host tests passed and the Media package cross-built. The initial headless Chrome run produced no result. A rerun measured a side-by-side layout at a 944 by 445 viewport and a stacked layout at 500 by 635. Save was visible in both preset views, neither had horizontal overflow, and switching to custom coordinates exposed its fields. The initial overflow measurement included scrollbar width and was corrected to use the browser's client width. No console update, commit or push. Next verify actual viewport fit and controller focus on PS5.
+
+## 2026-12-06 — Default dark theme
+
+The user requested default dark mode. Updated tools/prayer-preview.html with dark and light palettes for the page and form controls, a theme button, and a per-browser preference. Updated status and specification. All 58 host tests passed. Local Chrome verified the initial dark theme, switching to light, keeping light across reload, and switching back. Cross-built the Media package. No deployment, commit or push. Next verify the theme and wide layout in the PS5 browser.
+
+## Wide layout and dark theme on PS5
+
+2026-12-06. Installed the wide-layout, default-dark Adhan build at the user's request. Confirmed Prospero Manager was reachable and the Adhan listener was down. Backed up the existing service and both data records privately. Replaced only the service executable in PPSA97943. Verified the new service SHA-256 eb31105f5f860512fce8e6d69e02e4105c6d601e65d3c2a22307818a1228b37d on readback. The other package files were already identical and both data records still matched the backup. Next open the Media tile and check the default theme, automatic layout and controller focus on the TV. No commit or push.
+
+## 2026-12-06 — English and Arabic settings
+
+The user requested an English/Arabic UI switch. Updated tools/prayer-preview.html to translate controls, prayer names, the next reminder, service messages and accessible labels. Arabic uses right-to-left layout while time values, coordinates and timezone identifiers retain their formats. Switching preserves unsaved fields and stores the preference in the browser. The notification popup itself is outside this settings-page change. All 58 host tests passed. A Chrome fixture checked the English default, Arabic direction, localized schedule and notification feedback, preserved edits, reload persistence and switching back. The Media package cross-built. No console update, commit or push. Next verify rendering and controller navigation on PS5.
+
+## Bilingual service installation on PS5
+
+2026-12-06. Installed the bilingual Adhan service in the existing Media tile at the user's request. Stopped the running Adhan service and confirmed the listener closed, then made a private backup of the service and both data records. Replaced only the service executable. Readback matched SHA-256 6ea74b49ff0750dd3cd739f62e9212f204c027a14c53c26cd6a0f805753733db. The saved settings and reminder history still matched the backup. Next open the Media tile and verify the language menu, Arabic layout and controller focus on the TV. No commit or push.
+
+## 2026-12-06 — Arabic text size and timezone selection
+
+The user asked for bigger Arabic text and reported difficulty selecting a timezone. Updated tools/prayer-preview.html to increase Arabic typography and replace the text-only timezone suggestions with a select control, common choices and optional typed entry. A preset city supplies its timezone and displays it. Manual mode and custom coordinates use the chosen timezone. All 58 host tests passed. Chrome verified the larger Arabic text and saving a menu, preset-city or typed timezone even without browser timezone-list support. The PS5 package cross-built. No deployment, commit or push. Next verify fonts, focus and timezone selection on the PS5 controller.
+
+## Arabic-default service on PS5
+
+2026-12-06. The user chose Arabic as the default and authorized installation. Updated tools/prayer-preview.html to start in Arabic and right-to-left for browsers without a saved choice. Local checks verified that Arabic is the default and an explicit English preference is preserved. All 58 host tests passed and the Media package cross-built. Stopped the previous service, took a verified private backup and replaced only the Adhan service in PPSA97943. Readback matched SHA-256 47741dd897f9bf8be8236ab00ca22abba29fa0350754295620fd149ec185b546. Both persistent records still matched the backup. The build includes the larger Arabic text and timezone dropdown. Next open the Media tile to verify the Arabic layout and dropdown with the PS5 controller. No commit or push.
+
+## 2026-12-06 — Settings layout and timezone search
+
+The user asked for larger English text, more room around the title, refined prayer times and dropdown styling, and a shorter timezone list. Updated tools/prayer-preview.html to move storage status below settings, emphasize the next reminder, group prayer times and limit the timezone menu to common zones plus the current saved choice. Search returns up to five matches and accepts a full timezone identifier. All 58 host tests passed. Chrome checked the larger English text, footer placement, saved uncommon zone, English and Arabic searches, and selection with browser timezone enumeration disabled at two window sizes. The Media package cross-built. Next check sizing, physical controller focus and search on the PS5. No deployment, commit or push.
+
+## Settings layout and timezone search on PS5
+
+2026-12-06. At the user's request, installed the tested compact settings layout and timezone search in the existing Adhan Media tile. Verified a private backup of the old service and both saved records before replacing only the service executable. Readback matched SHA-256 95e3abe5ec2f752fde6db6d1d765f263837c8c0fc2a95d6fa3c5a1cec77a41e9. Both saved records still matched the backup. Next open the tile and check title visibility, dropdown navigation and timezone search with the PS5 controller. No commit or push.
+
+## 2026-12-07 — City-first setup and PS5 installation
+
+The user approved city-first setup and authorized ongoing installation of completed Adhan updates on their PS5. Updated tools/prayer-preview.html, tools/prayer-preview.py, probes/toast/settings-store.h and probes/toast/http-preview.c. Added an offline city picker, Cairo/Riyadh/Dubai presets, a preview endpoint that leaves both records alone, explicit Start reminders, and a summary that opens before editing existing settings.
+
+All 58 host tests passed. A local run of the native service verified Cairo, five default enabled reminders, no writes during preview, persistence after explicit save and rejection of a stale revision. The initial Chrome fixture collided with a page variable. The corrected fixture verified Arabic city search, preview, changing a reminder toggle, explicit save and returning to settings. The PS5 package cross-built. Verified a private backup and replaced only the service. Console readback matched SHA-256 4847fe1f8d3f5ba87ebc52af771cd682c979d86d1ebd9df2942830fa9d1d2016, and the two console data files matched their pre-update backups. No Git commit or push. Next verify the summary in the PS5 browser and use separate storage for a fresh-console trial.
+
+## 2026-12-07 — Arabic timezones, reset, and reminder bells
+
+The user requested Arabic timezone names, the ability to reset setup, and bell icons for prayer reminder toggles. Updated tools/prayer-preview.html and tools/prayer-preview.py, probes/toast/http-preview.c and probes/toast/settings-store.h. Embedded Arabic CLDR 48 city labels and documented the license in THIRD_PARTY_NOTICES.md. Reset is same-origin and revision-checked, clears saved setup atomically, keeps reminder claims and opens first-run setup. The bell remains a labelled native checkbox.
+
+All 58 host tests and the PS5 build passed. A native service test with isolated storage verified rejection of unauthenticated-origin and stale reset attempts, reset across a restart, preserved history and successful setup preview afterward. Chrome verified Arabic London and Cairo, English identifier preservation, bell on/off, reset cancellation and confirmed return to setup. Installed only the service and verified SHA-256 b76946f4569cc89fb0883607286054c8eb192ae690af39f03bb6dcc48619fa46. Made a private backup and read back matching pre-update settings and ledger. Reset was not invoked on the PS5. Next verify physical controller behavior. No commit or push.
+
+## 2026-12-07 — City search on PS5 and manual setup guidance
+
+The user confirmed Reset setup worked and described missing city results, the on-screen keyboard covering results and a manual save without entered times. Updated tools/prayer-preview.html, tools/prayer-preview.py and probes/toast/settings-store.h. Added Casablanca, Morocco and more flexible English and Arabic city/country matching. Placed city results above the search input. Split manual entry and automatic custom-coordinate setup, explained the required inputs and blocked saving a manual schedule with no entered times. Manual summaries now identify unset times.
+
+All 58 host tests passed. Chrome checked Casablanca searches in both languages, result placement, automatic preview, blank manual save rejection and direct custom-coordinate setup. A local native service checked Casablanca metadata, five calculated times before saving, and explicit save. The PS5 package cross-built. Replaced only the installed service after a verified private backup, and readback matched SHA-256 31ea627438eecaa61f73b5ced3d8a2a684d5b38b66dfd91564b41ccdcf5a22c0. Both data records matched the backup. Next check actual keyboard placement on the TV. No commit or push.
+
+## 2026-12-07 — Arabic test popup and bell refinement
+
+The user requested Arabic text for the PS5 test notification and a clearer reminder bell. Updated tools/prayer-preview.html and probes/toast/http-preview.c. The UI supplies its selected language for the test popup. The service sends a fixed message in that language. Scheduled reminder text was outside this change. The redesigned bell retains its labelled checkbox and crossed-out off state. All 58 host tests passed. Chrome checked bell states and the language header. A local native test captured the exact Arabic and English popup payloads and verified the existing rate limit. The PS5 package cross-built, and the service replacement verified on readback as SHA-256 33a8f3a00bb3e6b4bd4185c1509c592fad6ce7a75b1ab0ed4c5bbd919f155ae6. Both saved records matched the private backup. Next check Arabic text and bell appearance on TV. No Git commit or push.
+
+## City results below the search field
+
+2026-12-07. The user confirmed the PS5 keyboard opens above the focused city search and covered results placed above the field. Moved results and search feedback below the input in tools/prayer-preview.html and updated the project specification. All 58 host tests passed. Chrome confirmed that results appear below the focused field, searching keeps focus and Casablanca still previews. Cross-built and installed only the service; readback matched SHA-256 80d23f076ffbc6a673c631b9098da8aa25ddc4d1d9f7bce397e25a9c6fff34d1. Both console data records matched the private backup. Next verify that the PS5 on-screen keyboard leaves the lower results visible. No Git commit or push.
+
+## Side-by-side city search and bell buttons
+
+2026-12-07. At the user's request, adjusted tools/prayer-preview.html so on wide screens the city search and results each use about half the available width, with results physically on the right in both languages. Narrow screens stack. Editable bells have a button border and focus highlight. Updated the specification. All 58 host tests passed. Chrome checked both languages and viewport widths, city selection, bell border, focus and toggling. Cross-built and installed only the service, verified SHA-256 221520f8af9f1bcb95e7bd6b72ef5f3d40129f1cb395ba095b9848b3e214a614 on readback, and compared both saved records with the private backup. Next check the PS5 keyboard and controller on the TV. No Git commit or push.
+
+## Mirrored Arabic city search
+
+2026-12-07. The user confirmed the side-by-side layout was better and requested that Arabic mirror it. Updated tools/prayer-preview.html and the specification. Wide Arabic shows search on the right with results on the left. English keeps search on the left. Narrow layouts still stack. The 58 host tests passed, Chrome verified both directions and narrow layout, and the PS5 build succeeded. Installed and readback-verified SHA-256 dae3055ca275e95cdb3129104a7c4f49dc951c2241d42046b86a30db6334078f. Both console data files matched the private backup. TV keyboard placement remains to be checked. No Git commit or push.
+
+## Expanded offline city catalog
+
+2026-12-07. Expanded the offline city catalog from 7 to 921 presets across 244 countries and territories. Retained the existing preset IDs and coordinates. Selected national capitals and populous places from a GeoNames snapshot, with Arabic names where available and CLDR territory labels. Both services now use tools/adhan-cities.json, with tools/build-adhan-cities.py generating the C header. Initial and filtered city lists stay short, and the settings menu retains the saved selection. All 58 host tests passed. Chrome verified the default list limit, Arabic country search, exact city priority and editing with a saved city. A native test read all 921 options and previewed Tokyo, Toronto, Istanbul, Nairobi and Sydney without saving. The first full-catalog service was 528,960 bytes and exceeded the existing 512 KiB package limit. Omitted release debug information and successfully rebuilt within the limit. Installed only the service and verified readback SHA-256 419c01ff2ed6fdea77696ad574e131bfca57eb2a07e1f9dcd3958c6a06d469cf. Both saved records matched the private backup. Next verify first load and city searching with the PS5 controller. No Git commit or push.
+
+## Browser test cleanup
+
+2026-12-07. Removed the obsolete Adhan Browser Test at the user’s request. All five files under /data/homebrew/ADHN97943 and /user/app/ADHN97943 matched the local test metadata and icon. Prospero FTP returned 226 for the first deletion, which the client treated as unexpected. Rechecked remaining files and completed cleanup. Both parent listings confirmed the test folders absent and PPSA97943 present. The main launcher, service, metadata, settings and reminder history matched across the resumed cleanup. Next check for any repeat install notice at the next normal ShadowMount Plus start.
+
+## 2026-12-07 - Cambridge and 50,000 offline locations
+Requested expanded coverage and PS5 deployment. Added tools/expand-cities.py and cities.tsv, generator checks, native city-search.h, settings and HTTP integration, browser and Python search, installer and packaging changes, preview regression test, notices and decision. Initial temporary source path disappeared. Retried with verified inputs under build. Initial Chrome injection missed the implicit head. Corrected fixture passed Cambridge UK selection. All 59 unit tests passed. Local native preview, save and reload passed. Built the 8,066,568-byte installer. [PS5 deployment and next checks](compatibility/ADHAN_CITIES_01.md) cover the verified two-file update and remaining hardware launch test. No Git commit or push.
+
+## 2026-12-07 - Distinguish Cambridge results
+Updated tools/expand-cities.py, cities.tsv, tests/test_prayer_preview.py, spec and notices. First English-only pass left 20 duplicate Arabic labels. Added checks for both languages, region and district names and coordinate fallback. Changed 3,804 rows with all IDs, coordinates and zones preserved. All 60 tests passed, including state search. Native host Cambridge preview and restart passed. Installer rebuilt. [Hardware readback](compatibility/ADHAN_CITIES_01.md) passed. Next check the TV layout for longer labels. No commit or push.
+
+## 2026-12-07 - Clickable search in Change settings
+Replaced the confusing location dropdown in tools/prayer-preview.html with shared setup result buttons, retained custom coordinates and added a preview before Save. Paused schedule refresh during edits to preserve the preview. Updated spec and status. All 60 tests passed. Chrome mock verified Cambridge selection, preview beyond the refresh interval and one explicit save. Native host search, calculation and restart passed. Rebuilt installer and [verified service replacement](compatibility/ADHAN_CITIES_01.md). Next check controller behavior on TV. No Git commit or push.
+
+## 2026-12-07 - Dashboard and settings redesign
+Combined approved dashboard and city dialog in tools/prayer-preview.html with separate settings, advanced disclosure, Cancel and responsive Arabic and English layout. Added nextSeconds to probes/toast/http-preview.c and tools/prayer-preview.py. Updated spec, decision, status and compatibility. Initial Chrome height exceeded a short viewport. Moved time zone into the location button and tightened spacing. At 1264 by 625 the mock dashboard measured 574 pixels high and settings 594. Narrow picker checked at 500 pixels wide. Chrome mock passed countdown, language switch, dialog close, bell cancel, Cambridge preview and explicit save. All 60 host tests and native host search, calculation, save and restart passed. Rebuilt installer e07e15090f0cd131a207fa46d625484c6e8896a1cf79dc1741a0d3ac172ac175. [PS5 service readback](compatibility/ADHAN_CITIES_01.md) passed. Next verify actual TV and controller behavior. No commit or Git push.
+
+## 2026-12-07 - Larger dashboard text
+Increased prayer labels and general text in tools/prayer-preview.html as requested. Chrome measured 24.7px dashboard labels and 19px base text, with Arabic and English dashboard and settings fitting 1264 by 625. All 60 tests passed. Rebuilt installer and [verified PS5 service update](compatibility/ADHAN_CITIES_01.md). Next confirm TV readability. No Git commit or push.
+
+## 2026-12-07 - Arabic spelling and typo matching
+Requested three search layers after one Cambridge spelling returned Ohio alone. Updated tools/expand-cities.py, cities.tsv, native city-search.h, Python and browser previews and tests/test_prayer_preview.py. Normalized Arabic variants, added alternate names and limited typo tolerance. Updated spec, decision and status. All 61 tests passed. Host native checks covered four Arabic spellings, typos, UK and Ohio filters, unrelated input, preview, save and restart. Chrome replayed host responses with full presets and verified all seven Cambridge results, London and Casablanca. Rebuilt installer 30358701b9e5c7a852d8a8d16623e106729614797f112f0b805b590dc920c661. [PS5 readback](compatibility/ADHAN_CITIES_01.md) passed. Next check TV search. No Git commit or push.
+
+## 2026-12-07 - Dashboard bells and Back
+Requested immediate bell toggles and Circle to return from settings. Updated tools/prayer-preview.html, spec and decision. Chrome mock passed focus, rapid writes, failed save rollback, Back, Escape and discard. All 61 host tests passed. Rebuilt installer and [verified service-only deployment](compatibility/ADHAN_CITIES_01.md). Actual Circle handling needs controller verification. No Git commit or push.
+
+## 2026-12-07 - Mihrab theme
+Applied requested emerald, gold and ivory palette and decorative inline SVG in tools/prayer-preview.html. Updated spec and decisions. Inspected local Arabic and English mock renders. All 61 tests and build passed. Rebuilt installer c8cb6a5f44dda106a5580890a9e0423da591109be087d83cbfc54e88ced759e0. [Service readback verified](compatibility/ADHAN_CITIES_01.md). Next confirm TV visibility. No Git commit or push.
+
+## 2026-12-07 - Light Mihrab
+Requested a matching light theme and reusable palette. Updated tools/prayer-preview.html and added [Mihrab colour reference](MIHRAB_PALETTE.md) linked from README. Updated spec and decisions. Both languages rendered locally with sample times. Minimum checked solid text contrast was 5.31 to 1 in light mode and 6.35 to 1 in dark mode. All 61 tests passed. Rebuilt installer 1b8c64b5b381f9bf2ee9dcc00f9f2c510bdbc58796b2d19f7fa59e9d8b9247a6 and [verified deployment](compatibility/ADHAN_CITIES_01.md). Next check actual light mode on TV. No Git commit or push.
+
+## 2026-12-07 - Next reminder glow
+Investigated the reported dark circular tint. Updated tools/prayer-preview.html and [palette notes](MIHRAB_PALETTE.md) to fade directly between opaque colours. Transparent blending is a suspected cause. Chrome sample pixels showed a smooth warm transition. All 61 tests and build passed. [PS5 update verified](compatibility/ADHAN_CITIES_01.md). Next check the actual TV rendering. No commit or push.
+
+## 2026-12-07 - Experimental branch checkpoint
+
+The user confirmed the light dashboard fix and requested a commit and push of all pending work to the private experimental branch. Recorded TV evidence, refreshed README and status, and removed a machine-specific workspace path from the current specification. Reviewed the staged source, documentation, notices and public city data. All 61 tests passed. Verified private GitHub visibility and that local console configuration and compiled files are ignored. The privacy check covers the current tree, not prior commits. Next verify a fresh installation separately from the working console update.

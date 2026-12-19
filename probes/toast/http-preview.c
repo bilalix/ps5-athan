@@ -180,16 +180,18 @@ static void scheduler_tick(void) {
 }
 #endif
 
-static void reply_settings(int fd) {
-    char body[640];
+static void reply_settings(int fd, const struct settings *settings) {
+    char body[1200];
+    long long remaining = -1;
     char next_json[100] = "null";
 #ifdef ADHAN_NATIVE_SCHEDULER
     long long now = time(NULL);
-    const struct prayer_zone *zone = find_zone(active_settings.timezone);
+    const struct prayer_zone *zone = find_zone(settings->timezone);
     long long next;
     if (zone && scheduler_clock_ok(now)) {
-        int prayer = next_reminder(&ledger, &active_settings, zone, now, &next);
+        int prayer = next_reminder(&ledger, settings, zone, now, &next);
         if (prayer >= 0) {
+            remaining = next - now;
             char local_text[40];
             time_t local = (time_t)(next + offset_at(zone, next));
             struct tm *parts = gmtime(&local);
@@ -198,31 +200,115 @@ static void reply_settings(int fd) {
         }
     }
 #endif
-    int used = snprintf(body, sizeof(body), "{\"timezone\":\"%s\",\"revision\":%u,\"next\":%s,\"prayers\":{",
-                        active_settings.timezone, active_settings.revision, next_json);
+    int used = snprintf(body, sizeof(body), "{\"timezone\":\"%s\",\"revision\":%u,\"next\":%s,\"nextSeconds\":%lld,\"prayers\":{",
+                        settings->timezone, settings->revision, next_json, remaining);
     for (size_t i = 0; i < PRAYERS; ++i) {
         int length = snprintf(body + used, sizeof(body) - (size_t)used,
             "%s\"%s\":{\"enabled\":%s,\"time\":\"%s\"}", i ? "," : "", prayer_names[i],
-            active_settings.enabled & (1U << i) ? "true" : "false", active_settings.times[i]);
+            settings->enabled & (1U << i) ? "true" : "false", settings->times[i]);
         if (length < 0 || (size_t)length >= sizeof(body) - (size_t)used - 2)
             return;
         used += length;
     }
-    strcpy(body + used, "}}");
+    body[used++] = '}';
+#ifdef ADHAN_NATIVE_SCHEDULER
+    if (settings->automatic) {
+        int length = snprintf(body + used, sizeof(body) - (size_t)used,
+            ",\"mode\":\"automatic\",\"calculation\":{\"city\":\"%s\",\"latitude\":%.8f,"
+            "\"longitude\":%.8f,\"method\":\"%s\",\"asr\":%u,\"high_latitude\":\"%s\"},\"today\":{",
+            settings->city, settings->latitude, settings->longitude,
+            calculation_methods[settings->method], settings->asr,
+            settings->angle_adjustment ? "angle" : "none");
+        if (length < 0 || (size_t)length >= sizeof(body) - (size_t)used)
+            return;
+        used += length;
+        long long times[PRAYERS] = {0};
+        if (zone && scheduler_clock_ok(now))
+            prayer_day(zone, (now + offset_at(zone, now)) / SECONDS_PER_DAY, settings, times);
+        for (size_t i = 0; i < PRAYERS; ++i) {
+            char text[16] = "null";
+            if (times[i]) {
+                int minutes = (int)((times[i] + offset_at(zone, times[i])) % SECONDS_PER_DAY) / 60;
+                snprintf(text, sizeof(text), "\"%02d:%02d\"", minutes / 60, minutes % 60);
+            }
+            length = snprintf(body + used, sizeof(body) - (size_t)used, "%s\"%s\":%s",
+                              i ? "," : "", prayer_names[i], text);
+            if (length < 0 || (size_t)length >= sizeof(body) - (size_t)used - 2)
+                return;
+            used += length;
+        }
+        body[used++] = '}';
+    }
+#endif
+    body[used++] = '}';
+    body[used] = '\0';
     reply(fd, "200 OK", "application/json", body);
+}
+
+static void save_and_reply(int fd, const struct settings *candidate) {
+    int saved = settings_save(settings_dir, candidate);
+    if (saved >= 0)
+        active_settings = *candidate;
+    if (saved == 0)
+        reply_settings(fd, &active_settings);
+    else
+        reply(fd, "503 Service Unavailable", "application/json",
+              saved < 0 ? "{\"error\":\"Could not save. Previous settings are still active.\"}" :
+              "{\"error\":\"Settings changed, but storage confirmation failed. Reload to check.\"}");
 }
 
 static bool settings_request(int fd, const char *request, const char *headers, const char *origin) {
     if (strcmp(request, "GET /api/v1/config HTTP/1.1") == 0) {
-        reply_settings(fd);
-    } else if (strcmp(request, "GET /api/v1/browser HTTP/1.1") == 0) {
-        reply(fd, "200 OK", "application/json",
+        reply_settings(fd, &active_settings);
 #ifdef ADHAN_LONG_RUNNING
-              "{\"authenticated\":true,\"pairing\":false,\"settingsWire\":true,\"scheduling\":true,\"persistentService\":true}");
-#elif defined(ADHAN_NATIVE_SCHEDULER)
-              "{\"authenticated\":true,\"pairing\":false,\"settingsWire\":true,\"scheduling\":true}");
+    } else if (strcmp(request, "GET /api/v1/cities HTTP/1.1") == 0) {
+        char query[513], result[9*512+1];
+        if (!catalog)
+            reply(fd, "503 Unavailable", "text/plain", "City database unavailable");
+        else if (header_value(headers, "X-City-ID", query, sizeof(query))) {
+            const char *row = catalog_find(query);
+            reply(fd, row ? "200 OK" : "404 Not Found", "text/plain", row ? row : "");
+        } else if (header_value(headers, "X-City-Search", query, sizeof(query)) &&
+                   catalog_search(query, result))
+            reply(fd, "200 OK", "text/plain", result);
+        else
+            reply(fd, "400 Bad Request", "text/plain", "Invalid search");
+#endif
+    } else if (strcmp(request, "GET /api/v1/browser HTTP/1.1") == 0) {
+#ifdef ADHAN_NATIVE_SCHEDULER
+        static const char browser_json[] =
+            "{\"authenticated\":true,\"pairing\":false,\"settingsWire\":true,\"scheduling\":true,\"preview\":true"
+#ifdef ADHAN_LONG_RUNNING
+            ",\"persistentService\":true,\"citySearch\":true"
+#endif
+            ",\"cities\":" ADHAN_CITY_JSON "}";
+        reply(fd, "200 OK", "application/json", browser_json);
 #else
-              "{\"authenticated\":true,\"pairing\":false,\"settingsWire\":true}");
+        reply(fd, "200 OK", "application/json", "{\"authenticated\":true,\"pairing\":false,\"settingsWire\":true}");
+#endif
+#ifdef ADHAN_AUTO_PREVIEW
+    } else if (strcmp(request, "GET /api/v1/reference HTTP/1.1") == 0) {
+        const struct prayer_zone *zone = find_zone("Europe/London");
+        const struct settings london = {.automatic = true, .latitude = 51.5074,
+            .longitude = -0.1278, .asr = 1, .angle_adjustment = true};
+        const long long dates[] = {20792, 20625};
+        char body[160];
+        size_t used = 0;
+        if (!zone)
+            return false;
+        for (size_t i = 0; i < 2; ++i) {
+            long long times[PRAYERS];
+            prayer_day(zone, dates[i], &london, times);
+            for (size_t j = 0; j < PRAYERS; ++j) {
+                int minutes = (int)((times[j] + offset_at(zone, times[j])) % SECONDS_PER_DAY) / 60;
+                int length = snprintf(body + used, sizeof(body) - used, "%02d:%02d%c",
+                                      minutes / 60, minutes % 60, j == PRAYERS - 1 ? '\n' : ' ');
+                if (length <= 0 || (size_t)length >= sizeof(body) - used)
+                    return false;
+                used += (size_t)length;
+            }
+        }
+        reply(fd, "200 OK", "text/plain", body);
 #endif
     } else if (strcmp(request, "GET /api/v1/status HTTP/1.1") == 0) {
 #ifdef ADHAN_NATIVE_SCHEDULER
@@ -234,11 +320,26 @@ static bool settings_request(int fd, const char *request, const char *headers, c
 #endif
     } else if (!header_is(headers, "Origin", origin)) {
         reply(fd, "403 Forbidden", "application/json", "{\"error\":\"Open the page directly on the PS5 address.\"}");
-    } else if (strcmp(request, "PUT /api/v1/config HTTP/1.1") == 0) {
+    } else if (strcmp(request, "POST /api/v1/config/reset HTTP/1.1") == 0) {
+        char revision[16];
+        snprintf(revision, sizeof(revision), "%u", active_settings.revision);
+        if (active_settings.revision >= UINT_MAX - 1)
+            reply(fd, "400 Bad Request", "application/json", "{\"error\":\"Could not reset settings.\"}");
+        else if (!header_is(headers, "X-Adhan-Revision", revision))
+            reply(fd, "409 Conflict", "application/json", "{\"error\":\"Settings changed. Reload the page before saving.\"}");
+        else {
+            const struct settings blank = {.revision = active_settings.revision + 1};
+            save_and_reply(fd, &blank);
+        }
+    } else if (strcmp(request, "PUT /api/v1/config HTTP/1.1") == 0
+#ifdef ADHAN_NATIVE_SCHEDULER
+               || strcmp(request, "PUT /api/v1/preview HTTP/1.1") == 0
+#endif
+               ) {
         char wire[SETTINGS_MAX];
         struct settings candidate;
         if (!header_value(headers, "X-Adhan-Settings", wire, sizeof(wire)) ||
-            !parse_settings(wire, &candidate) || candidate.revision == UINT_MAX - 1
+            !parse_settings(wire, &candidate) || !candidate.timezone[0] || candidate.revision == UINT_MAX - 1
 #ifdef ADHAN_NATIVE_SCHEDULER
             || !find_zone(candidate.timezone)
 #endif
@@ -246,17 +347,13 @@ static bool settings_request(int fd, const char *request, const char *headers, c
             reply(fd, "400 Bad Request", "application/json", "{\"error\":\"Check the timezone and prayer times.\"}");
         } else if (candidate.revision != active_settings.revision) {
             reply(fd, "409 Conflict", "application/json", "{\"error\":\"Settings changed. Reload the page before saving.\"}");
+#ifdef ADHAN_NATIVE_SCHEDULER
+        } else if (strcmp(request, "PUT /api/v1/preview HTTP/1.1") == 0) {
+            reply_settings(fd, &candidate);
+#endif
         } else {
             candidate.revision++;
-            int saved = settings_save(settings_dir, &candidate);
-            if (saved >= 0)
-                active_settings = candidate;
-            if (saved == 0)
-                reply_settings(fd);
-            else
-                reply(fd, "503 Service Unavailable", "application/json",
-                      saved < 0 ? "{\"error\":\"Could not save. Previous settings are still active.\"}" :
-                      "{\"error\":\"Settings changed, but storage confirmation failed. Reload to check.\"}");
+            save_and_reply(fd, &candidate);
         }
     } else if (strcmp(request, "POST /api/v1/test/notification HTTP/1.1") == 0) {
         long long now = milliseconds();
@@ -264,7 +361,9 @@ static bool settings_request(int fd, const char *request, const char *headers, c
             reply(fd, "429 Too Many Requests", "application/json", "{\"error\":\"Wait a few seconds before testing again.\"}");
         else {
             last_test = now;
-            int rc = send_toast("Adhan settings test notification", "", 6);
+            const char *label = header_is(headers, "X-Adhan-Language", "ar")
+                ? "الأذان: إشعار تجريبي" : "Adhan: Test notification";
+            int rc = send_toast(label, "", 6);
             reply(fd, rc == 0 ? "200 OK" : "503 Service Unavailable", "application/json",
                   rc == 0 ? "{\"message\":\"Sent. Check your PS5 for a popup and blip.\"}" :
                   "{\"error\":\"The PS5 notification call failed.\"}");
@@ -304,7 +403,7 @@ static bool handle_client(int fd, const char *code, long long end, int *failures
     snprintf(origin, sizeof(origin), "http://%s", host);
     if (!header_is(headers, "Host", host)) {
         reply(fd, "403 Forbidden", "text/plain", "Open the preview by its PS5 address.");
-#if !defined(ATHAN_HTTP_PORT_FALLBACK) && (!defined(ADHAN_SETTINGS_PREVIEW) || defined(ADHAN_NATIVE_SCHEDULER))
+#if !defined(ATHAN_HTTP_PORT_FALLBACK) && !defined(ADHAN_AUTO_PREVIEW) && (!defined(ADHAN_SETTINGS_PREVIEW) || defined(ADHAN_NATIVE_SCHEDULER))
     } else if (local.sin_addr.s_addr == htonl(INADDR_LOOPBACK) &&
                strcmp(request, "GET /athan-launcher/status HTTP/1.1") == 0) {
         struct sockaddr_in peer = {0};
@@ -386,6 +485,10 @@ int main(void) {
         return 1;
     }
 #ifdef ADHAN_SETTINGS_PREVIEW
+#ifdef ADHAN_LONG_RUNNING
+    if (!load_catalog())
+        puts("ADHAN city database unavailable, using built-in presets");
+#endif
     if (mkdir(ADHAN_SETTINGS_PATH, 0700) != 0 && errno != EEXIST) {
         puts("ATHAN_HTTP ERROR storage");
         close(listener);
@@ -420,6 +523,8 @@ int main(void) {
     const char *code = NULL;
 #ifdef ADHAN_LONG_RUNNING
     const char *label = "Adhan is running on port 18080";
+#elif defined(ADHAN_AUTO_PREVIEW)
+    const char *label = "Adhan automatic preview on port 18081";
 #else
     const char *label = "Adhan settings ready on port 18080";
 #endif

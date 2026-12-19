@@ -35,13 +35,6 @@ The first console connection was refused. After enabling elfldr, the user author
 | Offline calculations, audio and persistence | PROPOSED | Features discussed in the earlier design; feasibility remains open |
 | City and prayer method | UNVERIFIED | Madrid and its coordinates were examples, not the user's location |
 
-Current repository location:
-
-```text
-~/git/ps5-athan
-\\wsl.localhost\Ubuntu\home\bilal\git\ps5-athan
-```
-
 This document is already in the WSL project root. See [README.md](README.md) for the documentation map, [docs/STATUS.md](docs/STATUS.md) for current work, and [docs/DEVELOPMENT_LOG.md](docs/DEVELOPMENT_LOG.md) for dated changes. Documentation maintenance is authorized; full application implementation, console deployment and publishing remain separate decisions.
 
 ## 3. Product requirements and release boundaries
@@ -188,7 +181,7 @@ Select a maintained, license-compatible calculation implementation or implement 
 
 Represent event instants in UTC using an explicitly sized epoch type with verified conversion limits. Use named IANA timezones for civil time and DST. PS5 access to timezone data is UNVERIFIED: choose between validated platform support and a bundled, versioned subset of timezone data. A fixed UTC offset is only an explicitly limited fallback; never silently equate it with a named zone.
 
-Calculation profiles must define their parameters, not just a label: Fajr/Isha angles or intervals, convention-specific rules, Asr shadow factor, rounding policy, high-latitude adjustments and any date-dependent rules. MWL, Umm al-Qura and Morocco are candidate profiles from the discussion, not implemented or validated methods. Verify each against its actual published parameters before exposing it.
+Calculation profiles must define their Fajr and Isha angles or intervals, Asr shadow factor, rounding and high-latitude behavior. The [automatic prayer times host preview](docs/decisions/AUTOMATIC_PRAYER_TIMES.md) implements three angle-based profiles for review. Umm al-Qura and Morocco remain candidates.
 
 For every computation retain: local date, coordinates, timezone data version, method/version, Asr rule, high-latitude rule, offsets and resulting UTC instants. Distinguish algorithm output from user adjustments. Never fabricate a normal time for a polar condition where the configured calculation fails; return an explicit unavailable/degraded result.
 
@@ -432,3 +425,51 @@ App-context feasibility update: user-authorized local preparation produced a [na
 Native app hardware result: [test 01](docs/compatibility/NATIVE_AUDIO_APP_TEST_01.md) records collision-checked staging/automatic registration and user-observed audible tone plus normal closure/responsiveness. This advances foreground audio feasibility only. Game coexistence must be tested with timing/audio decoupled from rendering before any production helper architecture decision.
 
 Initial reminder scope (2026-12-05). The user accepts a system notification blip for the initial ELF version. Custom Athan recordings and the dedicated audio app are deferred. The baseline toast produced a popup and audible blip in two separate Lies of P sessions. The next acceptance check is [one-shot scheduled delivery after a background wait](docs/decisions/SCHEDULED_TOAST_PROBE.md).
+
+## Release startup preference
+
+Include a **Start Adhan with homebrew** checkbox on first setup, checked by default on supported setups. Saving with it checked sets up auto-start for the background service once the user's regular homebrew setup is ready. Let users turn the option off later and provide manual startup through the Media tile. See [the startup decision](docs/DECISIONS.md#d014--start-adhan-with-homebrew-by-default).
+
+2026-12-06. Release startup preference is deferred. The current settings page should show the next reminder, explain when all reminders are off and identify a stopped or unreachable service.
+
+On wide settings screens, place automatic calculation fields beside the daily prayer times. Use a stacked layout on narrow screens and keep Save within easy reach.
+
+The settings page defaults to the dark theme. The user can switch to light mode, and the browser remembers the choice when local storage is available.
+
+The settings page offers English and Arabic, with Arabic as the default for browsers without a saved language choice. Arabic uses a right-to-left layout. Switching languages preserves form edits and is remembered by the browser when local storage is available.
+
+Use larger text in Arabic. Provide a timezone dropdown for manual times and automatic times based on custom coordinates, with typed entry for additional IANA timezone names. Show the timezone assigned to a preset city.
+
+Use readable text in both languages. Put storage status below settings and keep the header focused on the title and controls. Show a short list of common timezones and the current saved choice, then offer search by city or timezone and typed entry.
+
+## First-run setup
+
+Lead with city search. Resolve the city's coordinates and timezone, display today's five prayer times and the next reminder, and enable each prayer initially. Keep the preview free of storage changes. Start reminders only when the user saves. For saved settings, open the schedule summary with a Change settings action. Keep custom coordinates and manual times accessible.
+
+Display localized timezone names in Arabic while storing the IANA identifier. Show enabled and disabled prayer reminders with labelled bell toggles. Allow a confirmed reset of saved setup that opens the first-run flow. Keep the reminder ledger to avoid repeat delivery for prayers already sent.
+
+Wide city setup places the search box on the leading side and matching cities on the other side. Arabic puts search on the right and results on the left. Narrow screens stack results below the search field. Editable reminder bells have a button border and visible focus. Offer distinct manual and custom-coordinate actions. Manual setup requires at least one entered prayer time, and every enabled manual reminder needs a time.
+
+The test notification popup uses Arabic or English according to the settings page language.
+
+Use an offline city catalog that prioritizes capitals and major cities. Search English or Arabic labels, show a short list of results, and retain custom coordinates for unlisted locations.
+
+The offline picker offers 50,000 presets including Cambridge, UK (g2653941). Keep previous IDs stable. Search English names and available Arabic aliases with custom coordinates as fallback. See [catalog verification](docs/compatibility/ADHAN_CITIES_01.md).
+
+Distinguish same-country namesakes in both languages by region, then district or coordinates where necessary.
+
+Change settings uses the same clickable city results as setup. Selecting a city previews local prayer times. Only Save applies the new schedule.
+
+Once configured, show the selected city or time zone, next enabled reminder with a service-clock countdown, and five prayer cards. Use separate settings with a modal city picker, explicit Save and Cancel, and collapsed advanced controls. Mirror the layout in Arabic.
+
+## 2026-12-07 - Arabic spelling and typo matching
+Search both pickers offline using normalized Arabic and English, available alternate city names and conservative single-character matching. Preserve original display names and rank exact names before partial or approximate matches.
+
+## 2026-12-07 - Dashboard bells and Back
+Dashboard bells save immediately in place. Bell edits inside settings still use Save. Back from saved settings should discard unsaved edits and return to the dashboard.
+
+## 2026-12-07 - Mihrab theme
+Default dark appearance uses Mihrab emerald, gold and ivory with a subtle Islamic geometric background. Preserve saved light mode.
+
+## 2026-12-07 - Light Mihrab
+Light mode follows the [Mihrab palette](docs/MIHRAB_PALETTE.md), including the geometric background.

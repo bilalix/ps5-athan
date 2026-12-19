@@ -5,11 +5,13 @@ from hashlib import sha256
 from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
+import math
 import os
 from pathlib import Path
 import re
 import secrets
 import tempfile
+import unicodedata
 from time import monotonic
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -18,6 +20,146 @@ GRACE = timedelta(minutes=2)
 PAGE = Path(__file__).with_name("prayer-preview.html")
 SESSION_SECONDS = 30 * 24 * 60 * 60
 COOKIE = "adhan_browser"
+METHODS = {"mwl": (18.0, 17.0), "isna": (15.0, 15.0), "karachi": (18.0, 18.0)}
+CITY_CATALOG = json.loads(Path(__file__).with_name("adhan-cities.json").read_text(encoding="utf-8"))
+CITY_OPTIONS = {
+    row["id"]: {
+        "name": f"{row['city']}, {row['country']}",
+        "nameAr": f"{row.get('city_ar', row['city'])}، {row['country_ar']}",
+        "timezone": row["timezone"],
+    }
+    for row in CITY_CATALOG
+}
+CITIES = {
+    row["id"]: (CITY_OPTIONS[row["id"]]["name"], row["latitude"], row["longitude"], row["timezone"])
+    for row in CITY_CATALOG
+}
+
+
+EXTRA_CITIES = {}
+for line in PAGE.with_name("cities.tsv").read_text(encoding="utf-8").splitlines():
+    key, lat, lon, zone, name, _, country, _, keywords = line.split("\t")
+    CITIES[key] = (f"{name}, {country}", float(lat), float(lon), zone)
+    EXTRA_CITIES[key] = (keywords, line)
+
+
+def near_city(query, label):
+    if not label or query[0] != label[0] or abs(len(query) - len(label)) > 1:
+        return False
+    i = next((i for i, (a, b) in enumerate(zip(query, label)) if a != b), min(len(query), len(label)))
+    return query[i + (len(query) >= len(label)):] == label[i + (len(label) >= len(query)):]
+
+
+def search_cities(query):
+    query = unicodedata.normalize("NFD", query.lower()).translate(str.maketrans("\u0649\u0629", "\u064a\u0647"))
+    terms = re.findall(r"[^\W_]+", re.sub(r"[\u0300-\u036f\u064b-\u065f\u0640]", "", query))
+    if not terms or len(terms) > 16:
+        return []
+    phrase = " ".join(terms)
+    matches = []
+    for key, row in EXTRA_CITIES.values():
+        labels = key.split("|")[:-1]
+        if all(term in key for term in terms):
+            rank = 0 if phrase in labels else 1 if any(s.startswith(phrase) for s in labels) else 2
+        elif len(terms) == 1 and len(phrase) >= 5 and any(near_city(phrase, s) for s in labels):
+            rank = 3
+        else:
+            continue
+        matches.append((rank, row))
+    return [row for _, row in sorted(matches, key=lambda match: match[0])[:9]]
+
+
+def solar_position(instant):
+    """Approximate solar declination and equation of time from USNO."""
+    days = (instant - datetime(2000, 1, 1, 12, tzinfo=UTC)).total_seconds() / 86400
+    anomaly = math.radians((357.529 + 0.98560028 * days) % 360)
+    mean_longitude = (280.459 + 0.98564736 * days) % 360
+    longitude = math.radians((mean_longitude + 1.915 * math.sin(anomaly)
+                              + 0.020 * math.sin(2 * anomaly)) % 360)
+    tilt = math.radians(23.439 - 0.00000036 * days)
+    right_ascension = math.degrees(math.atan2(math.cos(tilt) * math.sin(longitude),
+                                              math.cos(longitude))) % 360
+    equation = ((mean_longitude - right_ascension + 180) % 360 - 180) * 4
+    return math.asin(math.sin(tilt) * math.sin(longitude)), equation
+
+
+def calculated_times(day, zone, calculation):
+    latitude = math.radians(calculation["latitude"])
+    longitude = calculation["longitude"]
+    fajr, isha = METHODS[calculation["method"]]
+    anchor = datetime.combine(day, time(12), zone).astimezone(UTC)
+
+    def event(altitude, direction, civil_day=day):
+        estimate = datetime.combine(civil_day, time(12), zone).astimezone(UTC)
+        # Pick the solar noon nearest the requested local civil date.
+        approx_noon = datetime.combine(civil_day, time(), UTC) + timedelta(minutes=720 - 4 * longitude)
+        noon_day = round((estimate - approx_noon).total_seconds() / 86400)
+        for _ in range(4):
+            declination, equation = solar_position(estimate)
+            noon = approx_noon + timedelta(days=noon_day, minutes=-equation)
+            if direction == 0:
+                estimate = noon
+                continue
+            degrees = altitude(declination) if callable(altitude) else altitude
+            denominator = math.cos(latitude) * math.cos(declination)
+            if abs(denominator) < 1e-12:
+                return None
+            angle = (math.sin(math.radians(degrees)) -
+                     math.sin(latitude) * math.sin(declination)) / denominator
+            if not -1 <= angle <= 1:
+                return None
+            estimate = noon + timedelta(minutes=direction * 4 * math.degrees(math.acos(angle)))
+        return estimate
+
+    def asr_altitude(declination):
+        return math.degrees(math.atan(1 / (calculation["asr"] + math.tan(abs(latitude - declination)))))
+
+    noon_declination, _ = solar_position(anchor)
+    asr = event(asr_altitude, 1) if abs(latitude - noon_declination) < math.pi / 2 else None
+    prayers = {
+        "fajr": event(-fajr, -1), "dhuhr": event(0, 0), "asr": asr,
+        "maghrib": event(-0.833, 1), "isha": event(-isha, 1),
+    }
+    if calculation.get("high_latitude") == "angle":
+        sunrise = event(-0.833, -1)
+        previous_sunset = event(-0.833, 1, day - timedelta(days=1))
+        sunset = prayers["maghrib"]
+        next_sunrise = event(-0.833, -1, day + timedelta(days=1))
+        if previous_sunset and sunrise and previous_sunset < sunrise:
+            floor = sunrise - (sunrise - previous_sunset) * (fajr / 60)
+            prayers["fajr"] = max(prayers["fajr"] or floor, floor)
+        if sunset and next_sunrise and sunset < next_sunrise:
+            ceiling = sunset + (next_sunrise - sunset) * (isha / 60)
+            prayers["isha"] = min(prayers["isha"] or ceiling, ceiling)
+    return {name: (instant + timedelta(seconds=30)).replace(second=0, microsecond=0)
+            if instant else None for name, instant in prayers.items()}
+
+
+def validate_calculation(update):
+    mode = update.get("mode", "manual")
+    if mode == "manual":
+        return mode, None
+    if mode != "automatic" or not isinstance(update.get("calculation"), dict):
+        raise ValueError("Choose manual or automatic prayer times.")
+    spec = update["calculation"]
+    method, asr = spec.get("method"), spec.get("asr")
+    if not isinstance(method, str) or method not in METHODS or type(asr) is not int or asr not in (1, 2):
+        raise ValueError("Choose a calculation method and Asr convention.")
+    high_latitude = spec.get("high_latitude", "none")
+    if high_latitude not in ("none", "angle"):
+        raise ValueError("Choose a summer twilight rule.")
+    city = spec.get("city")
+    if isinstance(city, str) and city in CITIES:
+        _, latitude, longitude, zone = CITIES[city]
+    elif city == "custom":
+        latitude, longitude, zone = spec.get("latitude"), spec.get("longitude"), update.get("timezone")
+        if (type(latitude) not in (int, float) or not -90 <= latitude <= 90 or
+                type(longitude) not in (int, float) or not -180 <= longitude <= 180):
+            raise ValueError("Enter valid latitude and longitude.")
+    else:
+        raise ValueError("Choose a city or enter a custom location.")
+    return mode, {"city": city, "latitude": latitude, "longitude": longitude,
+                  "method": method, "asr": asr, "timezone": zone, "high_latitude": high_latitude}
 
 
 def save_json(path, data):
@@ -87,7 +229,8 @@ def local_due(day, prayer_time, zone):
 def validated_config(update):
     if not isinstance(update, dict):
         raise ValueError("Settings must be an object.")
-    zone = update.get("timezone")
+    mode, calculation = validate_calculation(update)
+    zone = calculation["timezone"] if calculation else update.get("timezone")
     try:
         ZoneInfo(zone)
     except (TypeError, ValueError, ZoneInfoNotFoundError):
@@ -101,9 +244,9 @@ def validated_config(update):
         value = row["time"]
         if not isinstance(value, str) or (value and not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", value, re.ASCII)):
             raise ValueError(f"Enter a valid time for {name.title()}.")
-        if row["enabled"] and not value:
+        if mode == "manual" and row["enabled"] and not value:
             raise ValueError(f"Set a time before enabling {name.title()}.")
-    return {"timezone": zone, "prayers": prayers}
+    return {"timezone": zone, "prayers": prayers, "mode": mode, "calculation": calculation}
 
 
 class Schedule:
@@ -122,22 +265,35 @@ class Schedule:
         config = validated_config(update)
         if type(update.get("revision")) is not int or update["revision"] != self.state["revision"]:
             raise RevisionConflict
-        if all(self.state[key] == value for key, value in config.items()):
+        if all(self.state.get(key, "manual" if key == "mode" else None) == value
+               for key, value in config.items()):
             return
         self.persist({**self.state, **config, "revision": self.state["revision"] + 1,
                       "effective_at": now.isoformat()})
 
-    def events(self, now):
-        if not self.state["timezone"]:
+    def reset(self, revision):
+        if revision != str(self.state["revision"]):
+            raise RevisionConflict
+        self.persist({
+            "revision": self.state["revision"] + 1, "timezone": "",
+            "effective_at": None, "claims": self.state["claims"],
+            "prayers": {name: {"time": "", "enabled": False} for name in PRAYERS},
+        })
+
+    def events(self, now, state=None):
+        state = self.state if state is None else state
+        if not state["timezone"]:
             return
-        zone = ZoneInfo(self.state["timezone"])
+        zone = ZoneInfo(state["timezone"])
         today = now.astimezone(zone).date()
         for offset in (-1, 0, 1):
             day = today + timedelta(days=offset)
+            calculation = state.get("calculation")
+            automatic = calculated_times(day, zone, calculation) if calculation else None
             for name in PRAYERS:
-                row = self.state["prayers"][name]
-                if row["enabled"] and day.isoformat() > self.state["claims"].get(name, ""):
-                    due = local_due(day, row["time"], zone)
+                row = state["prayers"][name]
+                if row["enabled"] and day.isoformat() > state["claims"].get(name, ""):
+                    due = automatic[name] if automatic is not None else local_due(day, row["time"], zone)
                     if due is not None:
                         yield due, name, day.isoformat()
 
@@ -153,13 +309,21 @@ class Schedule:
         latest, name, _ = due[-1]
         return name.title() if now - latest <= GRACE else None
 
-    def view(self, now):
-        result = {key: self.state[key] for key in ("revision", "timezone", "prayers")}
-        upcoming = min((event for event in self.events(now) if event[0] > now), default=None)
+    def view(self, now, update=None):
+        state = self.state if update is None else {**self.state, **validated_config(update)}
+        result = {key: state[key] for key in ("revision", "timezone", "prayers")}
+        result.update(mode=state.get("mode", "manual"), calculation=state.get("calculation"))
+        if result["calculation"]:
+            zone = ZoneInfo(result["timezone"])
+            times = calculated_times(now.astimezone(zone).date(), zone, result["calculation"])
+            result["today"] = {name: due.astimezone(zone).strftime("%H:%M") if due else None
+                               for name, due in times.items()}
+        upcoming = min((event for event in self.events(now, state) if event[0] > now), default=None)
         result["next"] = None
         if upcoming:
             due, name, _ = upcoming
-            local = due.astimezone(ZoneInfo(self.state["timezone"]))
+            local = due.astimezone(ZoneInfo(state["timezone"]))
+            result["nextSeconds"] = int((due - now).total_seconds())
             result["next"] = f"{name.title()} · {local:%a %d %b at %H:%M %Z}"
         return result
 
@@ -247,9 +411,22 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/":
             self.reply(200, PAGE.read_bytes(), "text/html; charset=utf-8")
         elif self.path == "/api/v1/browser":
-            self.reply(200, {"authenticated": self.authenticated(), "pairing": self.server.pairing is not None})
+            self.reply(200, {"authenticated": self.authenticated(), "pairing": self.server.pairing is not None,
+                             "preview": True, "cities": CITY_OPTIONS, "citySearch": True})
         elif not self.require_pairing():
             return
+        elif self.path == "/api/v1/cities":
+            key = self.headers.get("X-City-ID")
+            if key:
+                row = EXTRA_CITIES.get(key, ("", ""))[1]
+                self.reply(200 if row else 404, row.encode(), "text/plain; charset=utf-8")
+                return
+            try:
+                query = bytes.fromhex(self.headers.get("X-City-Search", "")[:512]).decode()
+            except ValueError:
+                self.reply(400, {"error": "Invalid search"})
+                return
+            self.reply(200, "\n".join(search_cities(query)).encode(), "text/plain; charset=utf-8")
         elif self.path == "/api/v1/config":
             self.reply(200, self.server.schedule.view(datetime.now(UTC)))
         elif self.path == "/api/v1/status":
@@ -260,7 +437,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_PUT(self):
         if not self.allowed(write=True) or not self.require_pairing():
             return
-        if self.path != "/api/v1/config":
+        if self.path not in ("/api/v1/config", "/api/v1/preview"):
             self.reply(404, {"error": "Page unavailable."})
             return
         try:
@@ -269,7 +446,11 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("Invalid settings size.")
             update = json.loads(self.rfile.read(size))
             now = datetime.now(UTC)
-            self.server.schedule.save(update, now)
+            if self.path == "/api/v1/preview":
+                result = self.server.schedule.view(now, update)
+            else:
+                self.server.schedule.save(update, now)
+                result = self.server.schedule.view(now)
         except ValueError as exc:
             self.reply(400, {"error": str(exc)})
         except RevisionConflict:
@@ -277,7 +458,7 @@ class Handler(BaseHTTPRequestHandler):
         except OSError:
             self.reply(503, {"error": "Could not save. Your previous settings are still active."})
         else:
-            self.reply(200, self.server.schedule.view(now))
+            self.reply(200, result)
 
     def do_POST(self):
         if not self.allowed(write=True):
@@ -303,6 +484,16 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(503, {"error": "Could not forget paired browsers."})
             else:
                 self.reply(200, {"message": "Browsers forgotten."}, cookie=self.session_cookie("", 0))
+            return
+        if self.path == "/api/v1/config/reset":
+            try:
+                self.server.schedule.reset(self.headers.get("X-Adhan-Revision"))
+            except RevisionConflict:
+                self.reply(409, {"error": "Settings changed. Reload the page before saving."})
+            except OSError:
+                self.reply(503, {"error": "Could not reset settings."})
+            else:
+                self.reply(200, self.server.schedule.view(datetime.now(UTC)))
             return
         if self.path != "/api/v1/test/notification":
             self.reply(404, {"error": "Page unavailable."})

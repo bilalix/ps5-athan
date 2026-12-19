@@ -1,11 +1,12 @@
 # PS5 Athan
 
-A planned native PS5 service for offline prayer times, Athan delivery and local web configuration. Future scope includes adhkar reminders.
+Adhan is an experimental PS5 homebrew reminder service with offline prayer calculations, manual schedules and Arabic and English settings.
 
-Current phase: feasibility testing. Notifications and a short payload-lifetime test worked across Lies of P launch/play/exit. Bare-ELF audio stayed inaudible, but a separately registered native sound-test app now produced an audible tone and closed normally. The baseline ELF notification produced an audible system blip in two separate Lies of P gameplay sessions. Custom audio during gameplay remains unverified. No full Athan service is implemented.
+Open Adhan from Media after homebrew setup. The dashboard shows the next enabled reminder and five prayer cards. Scheduled reminders use a PS5 popup and sound. Full Athan audio during gameplay and automatic startup remain outside the current milestone.
 
 ## Start here
 
+- [Mihrab colour palette](docs/MIHRAB_PALETTE.md) for dark and light themes.
 - [Current status](docs/STATUS.md): established results, open gates and exact next action.
 - [Native app test result](docs/compatibility/NATIVE_AUDIO_APP_TEST_01.md): successful foreground sound and normal closure.
 - [Console baseline](docs/compatibility/CONSOLE_SETUP.md): reported/observed versions and evidence limits.

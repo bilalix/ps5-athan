@@ -45,6 +45,8 @@ static bool scheduler_clock_ok(long long now) {
     return now >= ADHAN_TZ_START && now < ADHAN_TZ_END;
 }
 
+#include "solar-times.h"
+
 static int ledger_load(struct reminder_ledger *ledger) {
     int fd = open(ADHAN_SETTINGS_PATH "/reminders.v1", O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
     if (fd < 0) {
@@ -90,10 +92,12 @@ static int claim_due(struct reminder_ledger *candidate, const struct settings *s
     long long latest = 0;
     int prayer = -1;
     for (long long day = today - 1; day <= today; ++day) {
+        long long times[PRAYERS];
+        prayer_day(zone, day, settings, times);
         for (size_t i = 0; i < PRAYERS; ++i) {
             if (!(settings->enabled & (1U << i)) || day <= candidate->claimed[i])
                 continue;
-            long long due = due_at(zone, day, settings->times[i]);
+            long long due = times[i];
             if (due > candidate->effective && due <= now) {
                 candidate->claimed[i] = day;
                 if (due > latest && now - due <= LATE_LIMIT) {
@@ -112,10 +116,12 @@ static int next_reminder(const struct reminder_ledger *ledger, const struct sett
     int prayer = -1;
     *next = 0;
     for (long long day = today; day <= today + 2; ++day) {
+        long long times[PRAYERS];
+        prayer_day(zone, day, settings, times);
         for (size_t i = 0; i < PRAYERS; ++i) {
             if (!(settings->enabled & (1U << i)) || day <= ledger->claimed[i])
                 continue;
-            long long due = due_at(zone, day, settings->times[i]);
+            long long due = times[i];
             if (due > now && (!*next || due < *next)) {
                 *next = due;
                 prayer = (int)i;

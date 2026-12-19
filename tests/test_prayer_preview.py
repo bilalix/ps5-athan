@@ -57,6 +57,93 @@ class PrayerPreviewTests(unittest.TestCase):
         self.assertEqual(preview.local_due(date(2026, 10, 25), "01:30", zone),
                          datetime(2026, 10, 25, 0, 30, tzinfo=UTC))
 
+    def test_search_variants_and_typo_limits(self):
+        expected = {"g2653941", "g5913695", "g4931972", "g6240770", "g4350175", "g5149007", "g5020068"}
+        for term in ["cambridge", "cambrdge", "\u0643\u0627\u0645\u0628\u0631\u062f\u062c",
+                     "\u0643\u0645\u0628\u0631\u062f\u062c", "\u0643\u064a\u0645\u0628\u0631\u064a\u062f\u062c",
+                     "\u0643\u064e\u0627\u0645\u0628\u0631\u064a\u062c"]:
+            hits = preview.search_cities(term)
+            self.assertTrue(expected.issubset({r.split("\t")[0] for r in hits[:8]}), term)
+        self.assertEqual(preview.search_cities("cambridge ohio")[0].split("\t")[0], "g5149007")
+        self.assertFalse(preview.search_cities("zzzxqww"))
+        self.assertTrue(preview.near_city("lndon", "london"))
+        self.assertFalse(preview.near_city("lndn", "london"))
+        self.assertFalse(preview.near_city("bondon", "london"))
+
+    def test_cambridge_namesakes(self):
+        matches = [row.split("\t") for row in preview.search_cities("cambridge")]
+        us = [r for r in matches if r[6] == "United States" and r[4].startswith("Cambridge, ")]
+        self.assertEqual({r[4].split(", ")[1] for r in us},
+                         {"Massachusetts", "Maryland", "Minnesota", "Ohio"})
+        self.assertEqual(len({r[5] for r in us}), 4)
+        self.assertTrue(preview.search_cities("cambridge ohio")[0].startswith("g5149007\t"))
+
+    def test_extended_city_search_and_restart(self):
+        self.assertEqual(len(preview.CITIES), 50000)
+        self.assertLessEqual(len(preview.search_cities("a")), 9)
+        for term in ["cambridge", "cambridge uk", "\u0643\u0627\u0645\u0628\u0631\u064a\u062f\u062c"]:
+            self.assertTrue(preview.search_cities(term)[0].startswith("g2653941\t"))
+        self.config.update(mode="automatic", timezone="UTC",
+                           calculation={"city": "g2653941", "method": "mwl", "asr": 1})
+        now = datetime(2026, 12, 5, 0, 0, tzinfo=UTC)
+        self.schedule.save(self.config, now)
+        view = preview.Schedule(self.path).view(now)
+        self.assertEqual(view["timezone"], "Europe/London")
+        self.assertEqual(view["calculation"]["city"], "g2653941")
+        self.assertEqual(len(view["today"]), 5)
+
+    def test_automatic_city_overrides_timezone_and_survives_restart(self):
+        self.config.update(mode="automatic", timezone="UTC",
+                           calculation={"city": "london", "method": "mwl", "asr": 1})
+        self.config["prayers"]["fajr"]["time"] = ""
+        now = datetime(2026, 12, 5, 0, 0, tzinfo=UTC)
+        self.schedule.save(self.config, now)
+        other = preview.Schedule(self.path)
+        view = other.view(now)
+        self.assertEqual(view["timezone"], "Europe/London")
+        self.assertEqual(len(view["today"]), 5)
+        times = list(view["today"].values())
+        self.assertEqual(times, sorted(times))
+        due = min(event for event in other.events(now) if event[0] > now)[0]
+        self.assertEqual(other.tick(due), "Fajr")
+        self.assertIsNone(preview.Schedule(self.path).tick(due))
+
+    def test_automatic_location_and_summer_twilight(self):
+        zone = ZoneInfo("Europe/London")
+        london = {"latitude": 51.5074, "longitude": -0.1278, "method": "mwl", "asr": 1}
+        edinburgh = {**london, "latitude": 55.9533, "longitude": -3.1883}
+        summer = preview.calculated_times(date(2026, 6, 21), zone, london)
+        self.assertIsNone(summer["fajr"])
+        self.assertIsNone(summer["isha"])
+        self.assertIsNotNone(summer["maghrib"])
+        winter = preview.calculated_times(date(2026, 12, 5), zone, london)
+        # NOAA and Port of London winter reference values for central London.
+        for prayer, hour, minute in (("dhuhr", 11, 51), ("maghrib", 15, 53)):
+            reference = datetime(2026, 12, 5, hour, minute, tzinfo=UTC)
+            self.assertLessEqual(abs(winter[prayer] - reference), timedelta(minutes=2))
+        north = preview.calculated_times(date(2026, 12, 5), zone, edinburgh)
+        self.assertNotEqual(winter["maghrib"], north["maghrib"])
+        hanafi = preview.calculated_times(date(2026, 12, 5), zone, {**london, "asr": 2})
+        self.assertGreater(hanafi["asr"], winter["asr"])
+
+    def test_angle_based_summer_rule_and_reference_times(self):
+        zone = ZoneInfo("Europe/London")
+        london = {"latitude": 51.5074, "longitude": -0.1278, "method": "mwl",
+                  "asr": 1, "high_latitude": "angle"}
+        fixtures = {
+            date(2026, 12, 5): ("05:47", "11:51", "13:36", "15:53", "17:49"),
+            date(2026, 6, 21): ("02:31", "13:02", "17:25", "21:22", "23:27"),
+        }
+        for day, expected in fixtures.items():
+            computed = preview.calculated_times(day, zone, london)
+            for name, reference in zip(preview.PRAYERS, expected):
+                with self.subTest(day=day, prayer=name):
+                    target = datetime.combine(day, datetime.strptime(reference, "%H:%M").time(), zone)
+                    self.assertLessEqual(abs(computed[name] - target), timedelta(minutes=3))
+        polar = preview.calculated_times(date(2026, 6, 21), zone, {**london, "latitude": 89})
+        self.assertIsNone(polar["fajr"])
+        self.assertIsNone(polar["isha"])
+
     @contextmanager
     def running_preview(self, schedule, pairing):
         with preview.Preview(0, schedule, pairing) as server:

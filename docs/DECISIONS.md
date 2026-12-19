@@ -95,3 +95,35 @@ The user approved investigating a [PS5 Athan Media tile](decisions/MEDIA_LAUNCHE
 ## D013 — Saved prayer times and browser pairing
 
 The user accepted a [simple trusted-LAN settings page](decisions/PS5_SETTINGS_STORAGE.md) without pairing for the first version. Prior paired-preview evidence remains available. The production storage path and restart behavior need hardware verification.
+
+## D014 — Start Adhan with homebrew by default
+
+Accepted user-facing behavior on 2026-12-06. On a supported setup, show a **Start Adhan with homebrew** checkbox on first setup, checked by default. When the user saves setup with it checked, Adhan configures its own startup entry. The user can uncheck it during setup or disable it later in settings. This saves users from editing their startup list by hand.
+
+The service should start once their normal homebrew setup is ready. Opening the Media tile should reuse the running service. On setups where automatic startup has not been verified, users can start Adhan from Media. The [post-reboot Media test](compatibility/ADHAN_AUTOMATIC_PREVIEW_01.md#post-reboot-media-test) verified manual launch after homebrew startup. Automated registration, compatibility and behavior on repeat launch still need testing.
+
+2026-12-06. The user deferred this startup preference and Autoload testing to a later milestone. The design is retained. Current work is on Adhan's reminder and settings experience.
+
+## D015 — City-first setup and console installations
+
+Accepted on 2026-12-07. Fresh setup leads with city search, a five-time preview and an explicit start action. All five reminders default to enabled, and the user can change them before saving. Returning users open a summary with a separate settings action. Custom coordinates and manual times remain available. A small offline city list covers the first release test. More cities can be added when their coordinates and timezone are verified.
+
+The user gave standing authorization to install completed Adhan updates on their PS5. Verify the installed artifact and preserve a private backup of settings and the reminder record before replacing it. The standing authorization is for the user's console.
+
+## 2026-12-07 - External city catalog
+Accepted the 50,000 preset goal. Keep the original 921 in the service for compatibility and package 49,079 additional rows separately to respect the 512 KiB service limit. Read and index the checked data once at startup, costing about 7 MB of resident memory. Limit each extended search to nine rows for eight visible matches and an overflow hint. The service checksum binds both files, so ship updates together. The installer targets fresh installs and retains its existing collision protection.
+
+## 2026-12-07 - Dashboard and separate settings
+The user chose a compact dashboard with a separate city dialog to reduce crowding. Use the scheduler clock for nextSeconds because the console and PC clocks can differ. Show the next enabled reminder, which may skip muted prayers. Dashboard bell edits open settings for Save or Cancel. Keep the original first-run search.
+
+## 2026-12-07 - Arabic spelling and typo matching
+Precompute up to five normalized city names per extended record, keeping country and region filters separate. Use one insertion, deletion or substitution only for single words of at least five characters with the same initial. This limits unrelated matches and runtime work. Use the same behavior for the browser presets. Keep multiword filters literal.
+
+## 2026-12-07 - Dashboard bells and Back
+Supersedes the dashboard bell behavior above at the user’s request. Serialize immediate dashboard writes against returned revisions, restore the last confirmed state on failure and preserve focus. Use browser history and Back key events for settings. System interception of Circle remains unverified.
+
+## 2026-12-07 - Mihrab theme
+User chose Mihrab for the first release of the new palette. Render an inline eight-point star pattern at 5% opacity behind content for offline use. Additional palettes and selectable backgrounds are deferred.
+
+## 2026-12-07 - Light Mihrab
+Share the star motif across modes. Separate the gold for time emphasis from the action accent so light mode can use deep gold on ivory and emerald controls. See the [colour reference](MIHRAB_PALETTE.md).
