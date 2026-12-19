@@ -2,7 +2,7 @@
 
 Updated 2026-12-19
 
-## Current milestone — 0.1.0-alpha
+## Current milestone — 0.9.0-beta
 
 Adhan calculates prayer times offline or uses manually entered times. Open Adhan from Media after homebrew setup to start reminders. The Arabic and English dashboard lets you choose a city, check the next reminder and turn alerts on or off for each prayer. Reminders use a PS5 popup and a short sound during gameplay.
 

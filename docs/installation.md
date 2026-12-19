@@ -1,6 +1,6 @@
 # Installing and using Adhan
 
-This is an experimental build. Check [compatibility](compatibility.md) before using it. The standard title was tested as an upgrade. A [fresh installation](compatibility/fresh-install.md) was tested on PS5 using a separate title ID, port and data folder.
+Adhan 0.9.0-beta is a pre-release build. Check [compatibility](compatibility.md) before using it. The standard title was tested as an upgrade. A [fresh installation](compatibility/fresh-install.md) was tested on PS5 using a separate title ID, port and data folder.
 
 1. Follow the [build guide](development.md) or use a trusted build with its matching SHA256SUMS. Check the hash before transferring the file.
 2. Complete your normal homebrew setup. The tested workflow uses ShadowMount Plus and a running ELF loader. Use a trusted network.

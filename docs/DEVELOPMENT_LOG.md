@@ -43,3 +43,7 @@ Revised [project status](STATUS.md) to describe the alpha milestone, separate ho
 ## 2026-12-19 — Record future feature proposals
 
 Added the [roadmap](ROADMAP.md) and linked it from both languages in README.md, PROJECT_SPEC.md and STATUS.md. Recorded the five palettes, appearance controls, sidebar layout, optional Dhikr reminders, startup, notification, audio and prayer calculation ideas. Only Mihrab is available today. No dates or new requirements were adopted. Local documentation links passed. Next confirm the existing theme icons on TV. The roadmap adds no runtime changes.
+
+## 2026-12-19 — Prepare 0.9.0-beta
+
+Updated VERSION, the changelog, English and Arabic README sections, project specification, installation guide, status and decision log. Corrected the fresh-install note and retained earlier PS5 evidence under its original version. All 19 host tests passed. The package checksum matched the previous build and the installer manifest recorded the new VERSION hash. Documentation links passed. No new hardware test or public release was performed. Next verify CI and confirm the theme icons on TV.

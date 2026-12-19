@@ -1,6 +1,6 @@
 # Adhan application requirements
 
-## Current milestone
+## Current milestone — 0.9.0-beta
 
 Deliver one offline installer for a PS5 Media launcher and a background prayer reminder service. The launcher opens the browser on the console. The same page is available on the trusted local network. A game can run after the launcher exits.
 

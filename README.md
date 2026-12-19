@@ -2,7 +2,9 @@
 
 [العربية](#arabic) · [English](#try-it)
 
-Adhan is an experimental offline prayer reminder app for homebrew-enabled PS5 consoles. Open Adhan from Media, choose your city and check the five prayer times. While you play, a PS5 notification and a short sound announce each enabled prayer.
+**[0.9.0-beta](CHANGELOG.md) · Unreleased**
+
+Adhan is an offline prayer reminder app for homebrew-enabled PS5 consoles. Open Adhan from Media, choose your city and check the five prayer times. While you play, a PS5 notification and a short sound announce each enabled prayer.
 
 ![Arabic dashboard with sample times](docs/design/dashboard.png)
 
@@ -29,6 +31,8 @@ Open http://127.0.0.1:8080/ for a local preview. Notifications are simulated. Fo
 <div dir="rtl" lang="ar">
 
 ## أذان على بلايستيشن 5
+
+**النسخة التجريبية <bdi>0.9.0-beta</bdi> قيد التطوير ولم تُنشر بعد.**
 
 يذكّرك تطبيق **أذان** بمواقيت الصلوات الخمس بإشعار وصوت قصير أثناء اللعب. يحسب التطبيق المواقيت دون اتصال بالإنترنت، ويمكنك أيضًا ضبطها يدويًا. لا يشغّل التطبيق الأذان كاملًا حاليًا.
 
