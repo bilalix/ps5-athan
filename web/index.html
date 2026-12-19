@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prayer reminders</title>
+<script>
+{{js/preferences.js}}
+</script>
+<style>
+{{css/themes.css}}
+{{css/styles.css}}
+</style>
+<svg class="mihrab-pattern" aria-hidden="true" focusable="false">
+  <defs>
+    <pattern id="mihrab-star" width="136" height="136" patternUnits="userSpaceOnUse">
+      <g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round">
+        <path d="M68 12 84.4 28.4H107.6V51.6L124 68 107.6 84.4V107.6H84.4L68 124 51.6 107.6H28.4V84.4L12 68 28.4 51.6V28.4H51.6Z"/>
+        <path d="M68 35 101 68 68 101 35 68Z M44.7 44.7H91.3V91.3H44.7Z"/>
+        <path d="M0 0 44.7 44.7M136 0 91.3 44.7M0 136 44.7 91.3M136 136 91.3 91.3M68 0V35M68 101V136M0 68H35M101 68H136"/>
+        <path d="M0 40 40 0M96 0 136 40M136 96 96 136M40 136 0 96"/>
+      </g>
+    </pattern>
+  </defs>
+  <rect width="100%" height="100%" fill="url(#mihrab-star)"/>
+</svg>
+<main>
+  <header class="page-heading">
+    <h1 data-text="Prayer reminders">Prayer reminders</h1>
+    <div class="page-controls">
+      <label class="field" for="language"><span data-text="Language">Language</span>
+        <select id="language">
+          <option value="en" lang="en">English</option>
+          <option value="ar" lang="ar">العربية</option>
+        </select>
+      </label>
+      <button type="button" id="theme" data-label="Use light theme" aria-label="استخدام المظهر الفاتح">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <g class="sun">
+            <circle cx="12" cy="12" r="4.5"/>
+            <path d="M12 2v2 M12 20v2 M2 12h2 M20 12h2 M4.93 4.93l1.42 1.42 M17.65 17.65l1.42 1.42 M4.93 19.07l1.42-1.42 M17.65 6.35l1.42-1.42"/>
+          </g>
+          <path class="moon" d="M21 14A9.3 9.3 0 0 1 10 3a9.3 9.3 0 1 0 11 11Z"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+  <div class="next" aria-live="polite">
+    <strong data-text="Next reminder">Next reminder</strong><span id="next" data-text="Loading…">Loading…</span>
+    <div id="service-status" hidden></div>
+  </div>
+  <form id="pair" class="panel" hidden>
+    <label for="pair-code"><span data-text="Pair this browser">Pair this browser</span></label>
+    <p data-text="Enter the eight-character code from the local preview terminal.">Enter the eight-character code from the local preview terminal.</p>
+    <input id="pair-code" dir="ltr" type="text" maxlength="8" pattern="[A-Fa-f0-9]{8}"
+           autocomplete="off" spellcheck="false" required>
+    <button type="submit" data-text="Pair browser">Pair browser</button>
+    <p id="pair-feedback" role="status"></p>
+  </form>
+  <form id="settings" class="panel" data-view="edit" hidden>
+    <section id="dashboard" hidden>
+      <button type="button" id="dash-location">
+        <svg width="18" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+        <span id="dash-city"></span>
+      </button>
+      <h2 data-text="Next reminder">Next reminder</h2>
+      <div id="dash-name"></div><time id="dash-time" dir="ltr"></time>
+      <div id="countdown"></div>
+      <div id="dash-status" hidden></div>
+    </section>
+    <section id="setup" hidden>
+      <h2 data-text="Choose your city">Choose your city</h2>
+      <div class="city-picker">
+        <label class="field" for="city-search"><span data-text="Search by city or country">Search by city or country</span>
+          <input type="search" id="city-search" dir="auto" autocomplete="off" aria-controls="city-results">
+        </label>
+        <div>
+          <div id="city-results" class="city-results" aria-label="Available cities" data-label="Available cities"></div>
+          <p id="setup-city" role="status"></p>
+        </div>
+      </div>
+      <div class="setup-alternatives">
+        <button type="button" id="coordinates-setup" data-text="Use custom coordinates">Use custom coordinates</button>
+        <button type="button" id="manual-setup" data-text="Enter prayer times manually">Enter prayer times manually</button>
+      </div>
+    </section>
+    <div class="settings-layout">
+      <div class="calculation">
+        <p id="mode-hint" hidden></p>
+        <label id="automatic-option" hidden><input type="checkbox" id="automatic"><span data-text="Calculate prayer times automatically">Calculate prayer times automatically</span></label>
+        <fieldset id="location" aria-label="Automatic prayer time settings" data-label="Automatic prayer time settings" hidden disabled>
+          <div class="fields">
+            <input type="hidden" id="city">
+            <button type="button" id="choose-location" aria-haspopup="dialog">
+              <span><strong id="selected-city"></strong>
+                <small id="city-timezone" hidden><bdi id="city-zone-name"></bdi></small>
+              </span>
+            </button>
+            <label class="field" for="method"><span data-text="Calculation method">Calculation method</span>
+              <select id="method"><option value="mwl" data-text="Muslim World League">Muslim World League</option><option value="isna" data-text="ISNA">ISNA</option><option value="karachi" data-text="Karachi">Karachi</option></select>
+            </label>
+            <div id="coordinates" hidden>
+              <div class="fields">
+                <label class="field" for="latitude"><span data-text="Latitude">Latitude</span><input id="latitude" dir="ltr" type="number" step="any" min="-90" max="90"></label>
+                <label class="field" for="longitude"><span data-text="Longitude">Longitude</span><input id="longitude" dir="ltr" type="number" step="any" min="-180" max="180"></label>
+              </div>
+            </div>
+            <label class="field" for="asr"><span data-text="Asr convention">Asr convention</span>
+              <select id="asr"><option value="1" data-text="Standard">Standard</option><option value="2" data-text="Hanafi">Hanafi</option></select>
+            </label>
+
+          </div>
+        </fieldset>
+        <div class="field" id="timezone-fields">
+          <label class="field" for="timezone-choice"><span data-text="Timezone">Timezone</span>
+            <select id="timezone-choice"></select>
+          </label>
+          <div class="field" id="custom-timezone" hidden>
+            <label class="field" for="timezone"><span data-text="Search by city or timezone">Search by city or timezone</span>
+              <input id="timezone" dir="auto" type="text" placeholder="Europe/London" autocomplete="off" spellcheck="false" aria-describedby="timezone-feedback">
+            </label>
+            <ul id="timezone-results"></ul>
+            <p id="timezone-feedback" role="status"></p>
+          </div>
+        </div>
+        <details id="advanced">
+          <summary data-text="Advanced settings">Advanced settings</summary>
+            <label class="field" for="high-latitude"><span data-text="Summer twilight">Summer twilight</span>
+              <select id="high-latitude"><option value="none" data-text="Show unavailable times">Show unavailable times</option><option value="angle" data-text="Angle-based night portion">Angle-based night portion</option></select>
+            </label>
+          <button type="button" id="stop" hidden data-text="Stop settings test">Stop settings test</button>
+          <button type="button" id="reset-settings" hidden data-text="Reset setup">Reset setup</button>
+          <button type="button" id="forget" hidden data-text="Forget paired browsers">Forget paired browsers</button>
+        </details>
+      </div>
+      <section class="prayer-times" aria-labelledby="prayer-times-title">
+        <h2 id="prayer-times-title" data-text="Prayer times">Prayer times</h2>
+        <div id="rows"></div>
+      </section>
+    </div>
+    <div class="actions">
+      <button type="submit" id="save-settings" disabled data-text="Save">Save</button>
+      <button type="button" id="cancel-edit" hidden data-text="Cancel">Cancel</button>
+      <button type="button" id="back-to-city" hidden data-text="Back to city search">Back to city search</button>
+      <button type="button" id="change-settings" data-text="Change settings">Change settings</button>
+      <button type="button" id="test" data-text="Test notification">Test notification</button>
+    </div>
+    <section id="reset-confirmation" hidden>
+      <p data-text="Reset your saved location, prayer times and reminder choices?">Reset your saved location, prayer times and reminder choices?</p>
+      <button type="button" id="confirm-reset" data-text="Reset and start over">Reset and start over</button>
+      <button type="button" id="cancel-reset" data-text="Cancel">Cancel</button>
+    </section>
+    <p id="feedback" role="status"></p>
+    <output id="preview" aria-live="polite"></output>
+  </form>
+  <footer>
+    <p id="mode" data-text="Development preview. Notifications are simulated on this computer.">Development preview. Notifications are simulated on this computer.</p>
+  </footer>
+</main>
+<div id="city-overlay" hidden>
+  <section class="panel" id="city-window" role="dialog" aria-modal="true" aria-labelledby="picker-heading">
+    <div class="page-heading">
+      <h2 id="picker-heading" data-text="Choose your city">Choose your city</h2>
+      <button type="button" id="close-picker" data-text="Cancel">Cancel</button>
+    </div>
+            <div class="city-picker" id="edit-picker">
+              <div class="field">
+                <label class="field" for="edit-city-search"><span data-text="Search by city or country">Search by city or country</span>
+                  <input type="search" id="edit-city-search" dir="auto" autocomplete="off" aria-controls="edit-city-results">
+                </label>
+                <button type="button" id="edit-custom" data-text="Use custom coordinates">Use custom coordinates</button>
+              </div>
+              <div>
+                <div id="edit-city-results" class="city-results" data-label="Available cities" aria-label="Available cities"></div>
+                <p id="edit-city-feedback" class="city-feedback" role="status"></p>
+              </div>
+            </div>
+  </section>
+</div>
+<!-- Arabic CLDR 48 city names. Copyright © 2015–2024 Unicode, Inc. Unicode License V3. See THIRD_PARTY_NOTICES.md. -->
+<script type="application/json" id="arabic-zone-cities">
+{{locales/ar-zones.json}}
+</script>
+<script>
+  const root = document.documentElement;
+  const language = document.querySelector('#language');
+{{locales/ar.js}}
+{{js/locale.js}}
+{{js/controls.js}}
+{{js/api.js}}
+{{js/dashboard.js}}
+{{js/search.js}}
+{{js/picker.js}}
+{{js/navigation.js}}
+{{js/setup.js}}
+{{js/app.js}}
+</script>
+</html>

@@ -1,25 +1,21 @@
 # Project status
 
-Last updated: 2026-12-04 (Europe/London).
+Updated 2026-12-19
 
-## Current phase
+## Current milestone — 0.9.0-beta
 
-Documentation and feasibility planning. Documentation maintenance and project continuity were requested by the user. Full application design approval and console deployment have not been given in this session.
+Adhan calculates prayer times offline or uses manually entered times. Open Adhan from Media after homebrew setup to start reminders. The Arabic and English dashboard lets you choose a city, check the next reminder and turn alerts on or off for each prayer. Reminders use a PS5 popup and a short sound during gameplay.
 
-## Observed state
+## Verified behaviour
 
-- The intended WSL project folder exists and contains a `.git` directory.
-- PROJECT_SPEC.md was the only project file found before this documentation update.
-- No application code, toolchain build, ELF, automated tests or hardware results are present in the inspected project files.
-- Firmware 13.60, kstuff and elfldr on port 9021 are user-reported context from the spec; exact builds remain unknown.
-- SDK installation and Ubuntu/toolchain versions have not been verified.
+- **Development computer.** All 19 host tests passed. The installer handled a repeat installation in temporary storage. Chrome verified the sun and crescent icons and their translated labels.
+- **PS5.** The [existing installation](compatibility/cleanup.md) and an [isolated fresh installation](compatibility/fresh-install.md) both passed dashboard, manual notification and scheduled gameplay checks. The fresh test used a separate title ID, port and data folder. Removing it left the original files, settings and reminder history unchanged.
 
-## Current work and blockers
+See the [compatibility notes](compatibility.md) for the tested console setup and the [development history](history/README.md) for earlier experiments.
 
-The documentation map, agent instructions, development log, decision log and first milestone are established. The specification now reflects the existing folder and separates bootstrap from feasibility.
+## Next priorities
 
-WSL access is working through approved execution outside the restricted sandbox. Ubuntu Git verified the working tree and existing main-branch history; ancestor instruction lookup found no additional AGENTS.md files. GitHub CLI is already authenticated as bilalix with its Git credential helper configured. The user selected a private bilalix/ps5-athan repository and authorized the documentation commit/push. The private remote is created, main tracks origin/main, and the documentation commit was pushed successfully with matching local/remote SHA. See DEVELOPMENT_WORKFLOW.md and the development log.
+1. Open Adhan from Media and verify the sun and crescent icons on the TV in both themes. The updated service file was verified on the console, but the icons have only been checked in Chrome.
+2. Review network access and distribution licensing before a public release. The settings page has no authentication, so use it only on a trusted local network.
 
-## Next action
-
-Inventory Ubuntu/toolchain versions, inspect candidate SDK sources and samples, and prepare a pinned toolchain and concrete minimal probe design for review. See [FIRST_MILESTONE.md](FIRST_MILESTONE.md). Do not assume the existing directory means build setup is complete.
+See the [roadmap](ROADMAP.md) for proposals beyond this milestone, including automatic startup and full Adhan audio.

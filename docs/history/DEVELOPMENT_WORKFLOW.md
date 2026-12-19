@@ -6,7 +6,7 @@ Last verified: 2026-12-04 (Europe/London).
 
 GitHub owner: `bilalix`. Repository: `ps5-athan`. Visibility: private, selected by the user. Local branch: `main`. GitHub CLI is installed in Ubuntu at `/usr/bin/gh` and already authenticated using HTTPS. Git's GitHub credential helper uses `gh auth git-credential`; no new token or account setup was required. Never copy credentials into project files or logs.
 
-Use Ubuntu Git for this repository at `/home/bilal/git/ps5-athan`. The Windows Git invocation failed on the UNC working directory. Check authentication with `gh auth status`; avoid commands that print raw tokens.
+Use Ubuntu Git for this repository at `~/git/ps5-athan`. The Windows Git invocation failed on the UNC working directory. Check authentication with `gh auth status`; avoid commands that print raw tokens.
 
 ## WSL execution boundary
 
@@ -15,7 +15,7 @@ The restricted execution path returned `Wsl/E_ACCESSDENIED`. The same Ubuntu dis
 From the Windows-hosted agent, the verified command form is:
 
 ```powershell
-wsl.exe -d Ubuntu --cd /home/bilal/git/ps5-athan --exec /bin/sh -lc 'git status --short'
+wsl.exe -d Ubuntu --cd '~/git/ps5-athan' --exec /bin/sh -lc 'git status --short'
 ```
 
 If the sandbox denies WSL, use the tool's approved escalation path for the authorized operation. Do not repeatedly retry the denied route or assume Ubuntu is broken. Once inside a permitted Ubuntu shell, ordinary Linux Git commands apply.
