@@ -11,3 +11,4 @@
 # Python validation caches
 __pycache__/
 *.pyc
+/dist/

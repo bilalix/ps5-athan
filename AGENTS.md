@@ -6,7 +6,9 @@ Read `README.md`, `docs/STATUS.md`, relevant sections of `PROJECT_SPEC.md`, `doc
 
 ## Scope and evidence
 
-- Current authorization covers documentation maintenance, planning and M0a local toolchain/bootstrap work, including a minimal local ELF build. The user also authorized the initial hello-world send/retry and the bounded C02 heartbeat/gameplay test with read-only lifecycle observations, subsequent transfer/termination diagnosis, and one home-menu quiet audio probe with a read-only exit check, followed by the requested silent-audio fix investigation using owned-stream gain/routing/focus diagnostics and read-only exit checks, plus two explicitly requested original-tone listening repeats. The user also authorized source review and a local standalone native sound-test title build; its installation/launch and a production helper architecture were not authorized by that local-build request alone. The user subsequently authorized testing the concrete native app: collision preflight, staging the new PPSA97941 title, manual launch and normal closure are now completed with audible foreground sound. A changed gameplay-test artifact, production helper architecture or full application implementation still needs applicable authorization. This does not authorize arbitrary new payloads, full application implementation or unrequested pushes. Preserve the design approval checkpoint before full application implementation. Prepare a concrete design for review; do not repeatedly seek approval for already authorized work.
+- Work on the current user-authorized milestone. The original experiments and evidence are preserved on exp/initial-assessement at 291fe94 and in docs/history. The current source is under src and web. Keep the design approval checkpoint for new product architecture.
+- Use Ubuntu Git in WSL. Preserve the experimental branch and do not merge into main without explicit instructions. Review the scope of any console update and keep it separate from repository cleanup.
+- Run make test for application changes, make browser-test for UI changes and make package for release verification. Build targets must never deploy. Document checks that cannot be run.
 - Do not deploy to a console, push or publish without authorization for that action.
 - Distinguish user-reported setup, source-verified facts, proposals and physical-console evidence. Never claim console tests from a host-only run.
 - Inspect pinned SDK sources and samples. Do not invent SDK APIs, ABI structures, offsets, build flags, writable paths or firmware compatibility.
@@ -23,6 +25,6 @@ Keep `docs/STATUS.md` current: phase, implemented/verified state, active work, b
 
 Update `PROJECT_SPEC.md` when requirements or intended behavior change. Link supporting decisions and compatibility evidence. Remove obsolete setup steps only after verifying that step is complete; an existing folder does not prove a working toolchain.
 
-When console probes begin, maintain `docs/compatibility/` with exact stack/build identifiers, steps, observed results and limitations using the specification's evidence template. Host checks and hardware results must remain distinguishable.
+For console checks, maintain `docs/compatibility/` with exact stack/build identifiers, steps, observed results and limitations following the checklist in docs/compatibility.md. Host checks and hardware results must remain distinguishable.
 
 Before finishing, check documentation links and consistency, summarize relevant validation, and leave the next session a concrete starting point. Do not commit unless requested.

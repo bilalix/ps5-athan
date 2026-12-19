@@ -1,24 +1,28 @@
-# PS5 Athan
+# PS5 Adhan
 
-Adhan is an experimental PS5 homebrew reminder service with offline prayer calculations, manual schedules and Arabic and English settings.
+Adhan is an experimental offline prayer reminder app for homebrew-enabled PS5 consoles. Open Adhan from Media, choose your city and check the five prayer times. While you play, a PS5 notification and a short sound announce each enabled prayer.
 
-Open Adhan from Media after homebrew setup. The dashboard shows the next enabled reminder and five prayer cards. Scheduled reminders use a PS5 popup and sound. Full Athan audio during gameplay and automatic startup remain outside the current milestone.
+![Arabic dashboard with sample times](docs/design/dashboard.png)
 
-## Start here
+*Local preview with sample times. The dashboard supports Arabic, English and both Mihrab themes.*
 
-- [Mihrab colour palette](docs/MIHRAB_PALETTE.md) for dark and light themes.
-- [Current status](docs/STATUS.md): established results, open gates and exact next action.
-- [Native app test result](docs/compatibility/NATIVE_AUDIO_APP_TEST_01.md): successful foreground sound and normal closure.
-- [Console baseline](docs/compatibility/CONSOLE_SETUP.md): reported/observed versions and evidence limits.
-- [First milestone](docs/FIRST_MILESTONE.md): minimal feasibility gate.
-- [Project specification](PROJECT_SPEC.md): proposed behavior, architecture and acceptance criteria.
-- [Agent instructions](AGENTS.md): context recovery, scope and documentation rules.
-- [Development log](docs/DEVELOPMENT_LOG.md): dated changes, actual checks and next steps.
-- [Decision log](docs/DECISIONS.md): selected decisions and provisional designs.
-- [GitHub and WSL workflow](docs/DEVELOPMENT_WORKFLOW.md): authentication, execution boundary and commit/push checks.
+## Try it
 
-## Local build commands
+- [Installation and first use](docs/installation.md) covers prerequisites, settings and stopping Adhan.
+- [Compatibility](docs/compatibility.md) lists what has been tested and what remains open.
+- [Development](docs/development.md) explains how to build the installer or try the dashboard without a console.
 
-`make toolchain` assembles the pinned local payload SDK; `make sample`, `make heartbeat`, `make observer PID=<pid>`, `make audio-tone` and `make audio-diagnostic` build feasibility payloads. `make native-audio` builds the separate media-app probe and deterministic ZIP. Build targets do not deploy. See [toolchain evidence](docs/deployment/toolchain.md) and [native app build/launch record](docs/compatibility/NATIVE_AUDIO_APP.md).
+On Ubuntu 24.04 amd64 with Python 3, Git, Make, a C compiler and time zone data, run:
 
-The project lives at `~/git/ps5-athan` in Ubuntu on WSL. Console addresses, credentials, full library/configuration responses and raw logs remain only in ignored local files. Generated tools/artifacts are ignored. Feasibility probes and their evidence are maintained on the experimental branch.
+~~~sh
+make test
+make preview
+~~~
+
+Open http://127.0.0.1:8080/ for a local preview. Notifications are simulated. For a PS5 build, run `make setup` once, then `make package`. The output is `dist/Adhan.elf`. No build target contacts the console.
+
+**Use the PS5 service only on a trusted local network.** Anyone who can reach its settings page can read and change settings. Start it manually after homebrew setup. Full Adhan audio and automatic startup remain future work.
+
+## Project reference
+
+[Requirements](PROJECT_SPEC.md) · [Architecture](docs/architecture.md) · [Colour palette](docs/design/MIHRAB_PALETTE.md) · [Changes](CHANGELOG.md) · [Status](docs/STATUS.md) · [Decisions](docs/DECISIONS.md) · [Development log](docs/DEVELOPMENT_LOG.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)

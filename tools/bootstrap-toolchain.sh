@@ -36,7 +36,6 @@ checkout() {
     git -C "$destination" checkout --detach "$revision"
 }
 checkout sdk "$SDK_REV"
-checkout elfldr "$ELFLDR_REV"
 source "$ROOT/tools/env.sh"
 "$("$LLVM_CONFIG" --bindir)/clang" --version
 "$("$LLVM_CONFIG" --bindir)/ld.lld" --version
