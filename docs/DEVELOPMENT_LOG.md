@@ -35,3 +35,7 @@ Reviewed the application diff, installer collision handling, scheduler records, 
 Added Arabic setup and usage instructions to README.md. Updated PROJECT_SPEC.md, web/index.html, web/css/styles.css and web/js/locale.js to show a sun for switching to light mode and a crescent for switching to dark mode. Retained translated accessible labels. Extended tests/dashboard.js. All 19 host tests, the Chrome fixture, package checksum and link checks passed. Verified the [service update](compatibility/cleanup.md) and unchanged records. Next reopen Adhan and confirm the icons on TV.
 
 2026-12-19. Prepared the Arabic README and theme switch for the requested push to cody/prepare-main and updated STATUS.md. All 19 host tests passed again. Check CI on PR #2 and keep the draft open pending approval. TV appearance remains unconfirmed.
+
+## 2026-12-19 — Make project status independent of the development branch
+
+Revised [project status](STATUS.md) to describe the alpha milestone, separate host and PS5 evidence and list the next priorities. Removed temporary branch and merge instructions from the status page. Local documentation links passed and the old workflow references are absent. No application code changed. The next console check is to confirm both theme icons on the TV.
