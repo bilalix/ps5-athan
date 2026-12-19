@@ -6,7 +6,7 @@ Adhan is an experimental offline prayer reminder app for homebrew-enabled PS5 co
 
 ![Arabic dashboard with sample times](docs/design/dashboard.png)
 
-*Local preview with sample times. The dashboard supports Arabic, English and both Mihrab themes.*
+*Local preview with sample times. The dashboard supports Arabic, English and both light and dark modes in Mihrab.*
 
 ## Try it
 
@@ -43,10 +43,10 @@ Open http://127.0.0.1:8080/ for a local preview. Notifications are simulated. Fo
 
 **استخدم التطبيق على شبكة محلية موثوقة فقط.** يمكن لأي شخص يستطيع الوصول إلى صفحة الإعدادات الاطّلاع عليها وتعديلها.
 
-[دليل التثبيت بالإنجليزية](docs/installation.md) · [الأجهزة والإصدارات التي اختبرناها](docs/compatibility.md)
+[دليل التثبيت بالإنجليزية](docs/installation.md) · [الأجهزة والإصدارات التي اختبرناها](docs/compatibility.md) · [خريطة الطريق بالإنجليزية](docs/ROADMAP.md)
 
 </div>
 
 ## Project reference
 
-[Requirements](PROJECT_SPEC.md) · [Architecture](docs/architecture.md) · [Colour palette](docs/design/MIHRAB_PALETTE.md) · [Changes](CHANGELOG.md) · [Status](docs/STATUS.md) · [Decisions](docs/DECISIONS.md) · [Development log](docs/DEVELOPMENT_LOG.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+[Requirements](PROJECT_SPEC.md) · [Roadmap](docs/ROADMAP.md) · [Architecture](docs/architecture.md) · [Colour palette](docs/design/MIHRAB_PALETTE.md) · [Changes](CHANGELOG.md) · [Status](docs/STATUS.md) · [Decisions](docs/DECISIONS.md) · [Development log](docs/DEVELOPMENT_LOG.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)

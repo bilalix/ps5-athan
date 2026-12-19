@@ -39,3 +39,7 @@ Added Arabic setup and usage instructions to README.md. Updated PROJECT_SPEC.md,
 ## 2026-12-19 — Make project status independent of the development branch
 
 Revised [project status](STATUS.md) to describe the alpha milestone, separate host and PS5 evidence and list the next priorities. Removed temporary branch and merge instructions from the status page. Local documentation links passed and the old workflow references are absent. No application code changed. The next console check is to confirm both theme icons on the TV.
+
+## 2026-12-19 — Record future feature proposals
+
+Added the [roadmap](ROADMAP.md) and linked it from both languages in README.md, PROJECT_SPEC.md and STATUS.md. Recorded the five palettes, appearance controls, sidebar layout, optional Dhikr reminders, startup, notification, audio and prayer calculation ideas. Only Mihrab is available today. No dates or new requirements were adopted. Local documentation links passed. Next confirm the existing theme icons on TV. The roadmap adds no runtime changes.

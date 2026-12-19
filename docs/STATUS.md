@@ -18,4 +18,4 @@ See the [compatibility notes](compatibility.md) for the tested console setup and
 1. Open Adhan from Media and verify the sun and crescent icons on the TV in both themes. The updated service file was verified on the console, but the icons have only been checked in Chrome.
 2. Review network access and distribution licensing before a public release. The settings page has no authentication, so use it only on a trusted local network.
 
-Automatic startup and full Adhan audio remain deferred.
+See the [roadmap](ROADMAP.md) for proposals beyond this milestone, including automatic startup and full Adhan audio.

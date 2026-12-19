@@ -16,6 +16,6 @@ Deliver one offline installer for a PS5 Media launcher and a background prayer r
 
 ## Boundaries
 
-The current service assumes a trusted LAN and does not authenticate settings clients. Network hardening and distribution licensing need review before a public release. Full prayer audio, Adhkar, optional homebrew autostart, additional themes and selectable backgrounds remain deferred.
+The current service assumes a trusted LAN and does not authenticate settings clients. Network hardening and distribution licensing need review before a public release. The [roadmap](docs/ROADMAP.md) records proposals for themes, sidebar settings, Dhikr reminders, homebrew startup, audio, notification preferences and calculation methods. These proposals fall outside the current milestone.
 
 See [architecture](docs/architecture.md), [evidence](docs/compatibility.md), [decisions](docs/DECISIONS.md) and the [original feasibility proposal](docs/history/ORIGINAL_SPEC.md). Earlier plans are historical.
