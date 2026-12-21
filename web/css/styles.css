@@ -168,7 +168,10 @@
   #dashboard h2 { margin: .55rem 0 0; font-weight: 500; font-size: 1rem; color: var(--secondary); }
   #dash-location, #choose-location { border-color: var(--divider); border-radius: .7rem; }
   #dash-location { min-height: 2rem; font-size: .95rem; padding: .3rem .9rem; }
-  #dash-location svg { vertical-align: middle; margin-inline-end: .3rem; }
+  #dash-location svg {
+    width: 1.2em; height: 1.4em; vertical-align: middle; margin-inline-end: .25em;
+    pointer-events: none;
+  }
   #dash-name { font-size: 1.65rem; font-weight: 650; }
   #dash-time { display: block; color: var(--gold); font: 650 clamp(2.6rem, 8vh, 4.6rem)/1.1 system-ui; font-variant-numeric: tabular-nums; }
   #countdown { color: var(--secondary); margin-top: .4rem; }

@@ -219,7 +219,7 @@ static bool settings_request(int fd, const char *request, const char *headers, c
         char wire[SETTINGS_MAX];
         struct settings candidate;
         if (!header_value(headers, "X-Adhan-Settings", wire, sizeof(wire)) ||
-            !parse_settings(wire, &candidate) || !candidate.timezone[0] || candidate.revision == UINT_MAX - 1
+            !parse_settings(wire, &candidate, &active_settings) || !candidate.timezone[0] || candidate.revision == UINT_MAX - 1
             || !find_zone(candidate.timezone)
             ) {
             reply(fd, "400 Bad Request", "application/json", "{\"error\":\"Check the timezone and prayer times.\"}");

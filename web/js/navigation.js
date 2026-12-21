@@ -7,12 +7,22 @@
   }
   cancelEdit.addEventListener('click', discardEdit);
   window.addEventListener('popstate', () => {
+    if (!about.hidden || history.state?.adhanAbout) {
+      displayAbout(Boolean(history.state?.adhanAbout));
+      return;
+    }
     if (form.dataset.view === 'edit' && !cancelEdit.hidden && !stopped) discardEdit();
     else if (history.state?.adhanEdit && form.dataset.view === 'summary' && !stopped)
       showView('edit');
   });
   document.addEventListener('keydown', event => {
-    if (event.defaultPrevented || stopped || !['Escape', 'BrowserBack', 'GoBack'].includes(event.key)) return;
+    if (event.defaultPrevented || !['Escape', 'BrowserBack', 'GoBack'].includes(event.key)) return;
+    if (!about.hidden) {
+      event.preventDefault();
+      history.back();
+      return;
+    }
+    if (stopped) return;
     if (!overlay.hidden) {
       event.preventDefault();
       closePicker();

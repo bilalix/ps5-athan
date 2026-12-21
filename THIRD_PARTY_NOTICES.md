@@ -8,7 +8,53 @@ Adhan uses a local SDK, a native launcher template and an offline catalog. Downl
 | ps5-payload-dev/elfldr | 569a642092ede64a5fc15f5f859d810bc20fe6e3 | [LICENSE](https://github.com/ps5-payload-dev/elfldr/blob/569a642092ede64a5fc15f5f859d810bc20fe6e3/LICENSE), GPLv3-or-later by README | Source inspection only; not built or deployed |
 | Ubuntu LLVM 18 packages | 1:18.1.3-1ubuntu1, eleven package hashes in tools/llvm-packages.sha256 | Per-package copyright files in .local/llvm/usr/share/doc; LLVM and bundled components have their own terms | Local cross-compiler, linker and associated tools |
 
-This inventory is not a license grant for third-party code or a final application license decision. Before distributing an ELF, audit all linked runtime/sample components and their individual notices, choose a compatible project license and include required license texts, notices and corresponding source as applicable. No audio asset is included.
+Adhan’s original software uses [GPL-3.0-or-later](LICENSE). Third-party code and data retain their respective terms. Before distributing an ELF, verify all linked components and include applicable licence texts, notices and corresponding source. No audio asset is included.
+
+See the [redistribution review](docs/REDISTRIBUTION.md) for the current release blockers and private source package.
+
+## Adhan changes and licence — 2026-12-21
+
+Copyright © 2026 Adhan contributors. Adhan’s original software is distributed under GNU GPL version 3 or later, without warranty to the extent permitted by law. See [LICENSE](LICENSE) for the conditions for modifying and redistributing it.
+
+For the 0.9.0-beta snapshot dated 2026-12-21, Adhan contributors adapted the native template’s sce_sys/param.json as assets/param.json for the Adhan title, Media category, badge, creation date and identifiers, removed the sample game intent and supplied an original mosque icon. Adhan uses its own launcher entry point, reminder service, web interface and installer. The native template’s self-update example informed the launcher’s loopback protocol and socket layout. The selected upstream sources in vendor are unmodified. The source rebuild script adapts Git checks and build provenance in a temporary copy of Adhan’s build scripts.
+
+## Target header acknowledgements
+
+The release includes the original header notices and disclaimers in SDK-headers.txt in the licences directory. The following credits reproduce the acknowledgements in the header set conservatively, without implying endorsement.
+
+- This product includes software developed by the University of California, Berkeley and its contributors.
+- This product includes software developed by the NetBSD Foundation, Inc. and its contributors.
+- This product includes software developed by Chris Provenzano.
+- This product includes software developed by HD Associates, Inc and Jukka Antero Ukkonen.
+
+## Code linked from the payload SDK
+
+Both the installer and reminder service link the SDK startup object and system call wrappers. Retain the notices in the [startup sources](https://github.com/ps5-payload-dev/sdk/tree/6dfb63e80473652badecb1bbe56897a884fd0733/crt) and [syscalls.c](https://github.com/ps5-payload-dev/sdk/blob/6dfb63e80473652badecb1bbe56897a884fd0733/libc/syscalls.c), including credits to John Törnblom, idlesauce and sleirsgoevy.
+
+Both binaries also include code from [gmtime.c](https://github.com/ps5-payload-dev/sdk/blob/6dfb63e80473652badecb1bbe56897a884fd0733/libc/gmtime.c). Its notice follows verbatim.
+
+```text
+Copyright © 2005-2020 Rich Felker, et al.
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
 
 ## Archived experiments
 
@@ -22,7 +68,11 @@ Audio diagnostic interface references: OpenOrbis/OpenOrbis-PS4-Toolchain 0a1aaf9
 
 ## Media launcher
 
- BlackBearRevived/ps5-native-app-boilerplate at 00fa9f1688a7b331a8d8244ef423f4484370391a, GPL-3.0-or-later, is cloned only into ignored local tools. Its attributed renderer/startup/build converter and independently generated GPL runtime are used in the local title. Source files retain upstream notices in staging; the project's new native probe is GPL-3.0-or-later. The template's separate SDK v0.42 archive and zlib 1.3.2 source are checksum-pinned; zlib is linked only into host tools. Ninja 1.11.1-2 is locally extracted, not shipped in the PS5 title. The mosque icon is generated by tools/build/draw-icon.py. No upstream selection audio or background graphics are packaged. See tools/native-app.lock and docs/history/compatibility/NATIVE_AUDIO_APP.md for hashes and provenance. Public distribution still requires the full corresponding-source/license audit; nothing was published.
+[ps5-native-app-boilerplate](https://github.com/BlackBearRevived/ps5-native-app-boilerplate/tree/00fa9f1688a7b331a8d8244ef423f4484370391a), Copyright (C) 2026 BlackBearReloaded, GPL-3.0-or-later. The launcher includes its renderer, startup and C++ runtime code. Its builder generates the companion libc.prx. The host converter derives from SharpProspero, Copyright (C) 2026 SvenGDK, GPL-3.0 per the [template notices](https://github.com/BlackBearRevived/ps5-native-app-boilerplate/blob/00fa9f1688a7b331a8d8244ef423f4484370391a/THIRD_PARTY_NOTICES.md). The template's separate SDK v0.42 archive and zlib 1.3.2 source are checksum-pinned; zlib is linked only into host tools. Ninja 1.11.1-2 is locally extracted, not shipped in the PS5 title. The mosque icon is generated by tools/build/draw-icon.py. Relative to the template, assets/param.json changes the title, identifiers, category, badge and creation date and omits the sample game intent. See the [asset review](docs/ASSET_PROVENANCE.md). No upstream selection audio or background graphics are packaged. See tools/native-app.lock and docs/history/compatibility/NATIVE_AUDIO_APP.md for hashes and provenance. Public distribution still requires the full corresponding-source/license audit; nothing was published.
+
+## Time zone transitions
+
+The native service embeds transitions generated from the build host’s time zone database. See the [IANA tzdb licence](https://data.iana.org/time-zones/tzdb/LICENSE) for public-domain status and exceptions. The reviewed build used system tzdata 2026f.
 
 ## Arabic timezone names
 
@@ -74,7 +124,7 @@ SPDX-License-Identifier: Unicode-3.0
 
 ## Offline city catalog
 
-The catalog in data/adhan-cities.json contains selected places, adjusted formatting, and retained legacy presets. The new rows derive from [GeoNames cities15000 and countryInfo](https://download.geonames.org/export/dump/readme.txt) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Dates and coordinates are supplied without warranty. The Arabic territory names use [Unicode CLDR JSON 48.0.0 territories](https://github.com/unicode-org/cldr-json/blob/48.0.0/cldr-json/cldr-localenames-full/main/ar/territories.json) under the Unicode License V3 above.
+The catalog in data/adhan-cities.json contains 921 selected places with adjusted formatting. Seven [replacement presets](docs/ASSET_PROVENANCE.md) use the cities1000 snapshot below under CC BY 4.0, including an alternate Arabic spelling for Birmingham. Only the old names remain as saved-setting identifiers. Existing users’ coordinates stay in their own records. The other 914 rows derive from [GeoNames cities15000 and countryInfo](https://download.geonames.org/export/dump/readme.txt) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Dates and coordinates are supplied without warranty. The Arabic territory names use [Unicode CLDR JSON 48.0.0 territories](https://github.com/unicode-org/cldr-json/blob/48.0.0/cldr-json/cldr-localenames-full/main/ar/territories.json) under the Unicode License V3 above.
 
 Input files fetched on 2026-12-07 with SHA-256 hashes:
 

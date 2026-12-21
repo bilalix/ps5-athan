@@ -1,4 +1,10 @@
   const ar = {
+    '© 2026 Adhan contributors': '© 2026 المساهمون في تطبيق الأذان',
+    'Back': 'رجوع',
+    'Credits': 'المصادر والشكر',
+    'Your rights': 'حقوقك',
+    'Adhan': 'الأذان',
+    'About & Licences': 'حول التطبيق والتراخيص',
     'Language': 'اللغة',
     'Available cities': 'المدن المتاحة',
     'More cities match. Type more to narrow the results.': 'توجد مدن مطابقة أخرى. اكتب المزيد لتضييق نطاق البحث.',

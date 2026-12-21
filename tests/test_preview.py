@@ -92,6 +92,35 @@ class PrayerPreviewTests(unittest.TestCase):
         self.assertEqual(view["calculation"]["city"], "g2653941")
         self.assertEqual(len(view["today"]), 5)
 
+    def test_legacy_location_and_geo_ids(self):
+        self.assertEqual(len(preview.CITIES), 50000)
+        for key, name in (("g360630", "Cairo"), ("g292223", "Dubai")):
+            self.assertIn(key, preview.CITY_OPTIONS)
+            self.assertNotIn(key, preview.EXTRA_CITIES)
+            label = preview.CITIES[key][0]
+            self.assertEqual(sum(r[0] == label for r in preview.CITIES.values()), 1)
+            self.assertFalse(any(row.split("\t")[4].split(",")[0] == name and
+                                 row.split("\t")[6] == label.split(", ")[1]
+                                 for _, row in preview.EXTRA_CITIES.values()))
+        now = datetime(2026, 12, 5, 0, 0, tzinfo=UTC)
+        self.config.update(mode="automatic", calculation={"city": "g292223", "method": "mwl", "asr": 1})
+        self.schedule.save(self.config, now)
+        old = self.schedule.state
+        old["calculation"].update(city="dubai", latitude=35.125, longitude=12.375)
+        self.schedule.persist(old)
+        other = preview.Schedule(self.path)
+        original = other.view(now)
+        edit = other.view(now)
+        edit["calculation"] = dict(edit["calculation"], latitude=0, longitude=0)
+        edit["calculation"]["asr"] = 2
+        self.assertEqual(other.view(now, edit)["calculation"]["latitude"], 35.125)
+        other.save(edit, now)
+        result = preview.Schedule(self.path).view(now)
+        self.assertEqual(result["calculation"], dict(original["calculation"], asr=2))
+        result["calculation"] = dict(result["calculation"], city="g292223")
+        other.save(result, now)
+        self.assertEqual(other.view(now)["calculation"]["latitude"], 25.07725)
+
     def test_automatic_city_overrides_timezone_and_survives_restart(self):
         self.config.update(mode="automatic", timezone="UTC",
                            calculation={"city": "london", "method": "mwl", "asr": 1})
