@@ -28,6 +28,7 @@ CITY_OPTIONS = {
         "name": f"{row['city']}, {row['country']}",
         "nameAr": f"{row.get('city_ar', row['city'])}، {row['country_ar']}",
         "timezone": row["timezone"],
+        **({"legacy": row["legacy"]} if "legacy" in row else {}),
     }
     for row in CITY_CATALOG
 }
@@ -37,6 +38,7 @@ CITIES = {
 }
 
 
+LEGACY = {row["legacy"]: row["id"] for row in CITY_CATALOG if "legacy" in row}
 EXTRA_CITIES = {}
 for line in (ROOT / "data/cities.tsv").read_text(encoding="utf-8").splitlines():
     key, lat, lon, zone, name, _, country, _, keywords = line.split("\t")
@@ -136,7 +138,7 @@ def calculated_times(day, zone, calculation):
             if instant else None for name, instant in prayers.items()}
 
 
-def validate_calculation(update):
+def validate_calculation(update, saved=None):
     mode = update.get("mode", "manual")
     if mode == "manual":
         return mode, None
@@ -150,7 +152,11 @@ def validate_calculation(update):
     if high_latitude not in ("none", "angle"):
         raise ValueError("Choose a summer twilight rule.")
     city = spec.get("city")
-    if isinstance(city, str) and city in CITIES:
+    preserve = isinstance(city, str) and city in LEGACY and saved and saved.get("city") == city
+    if preserve:
+        latitude, longitude, zone = saved["latitude"], saved["longitude"], saved["timezone"]
+    elif isinstance(city, str) and (city in LEGACY or city in CITIES):
+        city = LEGACY.get(city, city)
         _, latitude, longitude, zone = CITIES[city]
     elif city == "custom":
         latitude, longitude, zone = spec.get("latitude"), spec.get("longitude"), update.get("timezone")
@@ -227,10 +233,10 @@ def local_due(day, prayer_time, zone):
     return None
 
 
-def validated_config(update):
+def validated_config(update, saved=None):
     if not isinstance(update, dict):
         raise ValueError("Settings must be an object.")
-    mode, calculation = validate_calculation(update)
+    mode, calculation = validate_calculation(update, saved)
     zone = calculation["timezone"] if calculation else update.get("timezone")
     try:
         ZoneInfo(zone)
@@ -263,7 +269,7 @@ class Schedule:
         self.state = candidate
 
     def save(self, update, now):
-        config = validated_config(update)
+        config = validated_config(update, self.state.get("calculation"))
         if type(update.get("revision")) is not int or update["revision"] != self.state["revision"]:
             raise RevisionConflict
         if all(self.state.get(key, "manual" if key == "mode" else None) == value
@@ -311,7 +317,7 @@ class Schedule:
         return name.title() if now - latest <= GRACE else None
 
     def view(self, now, update=None):
-        state = self.state if update is None else {**self.state, **validated_config(update)}
+        state = self.state if update is None else {**self.state, **validated_config(update, self.state.get("calculation"))}
         result = {key: state[key] for key in ("revision", "timezone", "prayers")}
         result.update(mode=state.get("mode", "manual"), calculation=state.get("calculation"))
         if result["calculation"]:

@@ -81,8 +81,61 @@ class NativeTests(unittest.TestCase):
     def test_damaged_catalog_fallback(self):
         (self.home / "cities.tsv").write_bytes(b"incomplete")
         with self.running():
-            self.assertIn("london", self.api("browser")["cities"])
+            self.assertEqual(self.api("browser")["cities"]["g2643743"]["legacy"], "london")
             self.api("cities", expected=503, **{"X-City-ID": "g2653941"})
+
+    def test_saved_city_coordinates_survive_until_reselection(self):
+        presets = json.loads((ROOT / "data/adhan-cities.json").read_text())
+        old = {r["legacy"]: r for r in presets if "legacy" in r}
+        self.assertEqual(set(old), {"london", "birmingham", "edinburgh", "cairo",
+                                    "riyadh", "dubai", "casablanca"})
+        folder = self.home / "records"
+        folder.mkdir(mode=0o700)
+        record = folder / "settings.v1"
+        ledger = folder / "reminders.v1"
+        for name, row in old.items():
+            with self.subTest(city=name):
+                # Synthetic coordinates differ from the catalog. Keep real user data out of tests.
+                wire = f"5|{row['timezone']}|31||||||{name}|35.125|12.375|isna|2|angle"
+                record.write_text(wire)
+                record.chmod(0o600)
+                # Future effective time prevents real-time events during this test.
+                history = "5 2208988800 19990 19991 19992 19993 19994"
+                ledger.write_text(history)
+                ledger.chmod(0o600)
+                with self.running():
+                    state = self.api("config")
+                    calc = state["calculation"]
+                    self.assertEqual((calc["city"], calc["latitude"], calc["longitude"]),
+                                     (name, 35.125, 12.375))
+                    self.assertEqual(record.read_text(), wire)
+                    self.assertEqual(ledger.read_text(), history)
+                    edit = wire.replace("|31|", "|30|").replace("35.125|12.375", "0|0")
+                    for route in ("preview", "config"):
+                        result = self.api(route, "PUT", **{"X-Adhan-Settings": edit})
+                        self.assertEqual(result["calculation"], calc)
+                        self.assertEqual(result["today"], state["today"])
+                with self.running():
+                    state = self.api("config")
+                    self.assertEqual(state["calculation"], calc)
+                    self.assertFalse(state["prayers"]["fajr"]["enabled"])
+                    change = edit.replace("5|", "6|", 1).replace(f"|{name}|", "|" + row["id"] + "|")
+                    preview = self.api("preview", "PUT", **{"X-Adhan-Settings": change})
+                    self.assertEqual(self.api("config")["calculation"], calc)
+                    saved = self.api("config", "PUT", **{"X-Adhan-Settings": change})
+                    self.assertEqual(preview["calculation"], saved["calculation"])
+                    for key in ("latitude", "longitude"):
+                        self.assertEqual(saved["calculation"][key], row[key])
+                    self.assertEqual(saved["calculation"]["city"], row["id"])
+
+    def test_former_external_ids_resolve_without_external_catalog(self):
+        (self.home / "cities.tsv").write_bytes(b"incomplete")
+        with self.running():
+            for key, zone in [("g360630", "Africa/Cairo"), ("g292223", "Asia/Dubai")]:
+                wire = f"0|UTC|31||||||{key}|0|0|mwl|1|angle"
+                state = self.api("preview", "PUT", **{"X-Adhan-Settings": wire})
+                self.assertEqual(state["timezone"], zone)
+                self.assertEqual(state["calculation"]["city"], key)
 
     def test_preview_save_restart_reset(self):
         with self.running():

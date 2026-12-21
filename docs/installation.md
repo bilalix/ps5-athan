@@ -1,6 +1,6 @@
 # Installing and using Adhan
 
-Adhan 0.9.0-beta is a pre-release build. Check [compatibility](compatibility.md) before using it. The standard title was tested as an upgrade. A [fresh installation](compatibility/fresh-install.md) was tested on PS5 using a separate title ID, port and data folder.
+Adhan 0.9.0-beta is a pre-release build. Check [compatibility](compatibility.md) before using it. The IV9999 standard package has only been built locally. A [fresh installation](compatibility/fresh-install.md) was tested on PS5 using a separate title ID, port and data folder.
 
 1. Follow the [build guide](development.md) or use a trusted build with its matching SHA256SUMS. Check the hash before transferring the file.
 2. Complete your normal homebrew setup. The tested workflow uses ShadowMount Plus and a running ELF loader. Use a trusted network.
@@ -12,6 +12,9 @@ After a full reboot, repeat your normal homebrew setup and open Adhan again. Use
 
 ## Existing installations
 
+The revised catalog keeps your saved prayer schedule. If you originally selected London, Birmingham, Edinburgh, Cairo, Riyadh, Dubai or Casablanca, select the city again to preview its updated coordinates. Save only if you want the new times. Changing a bell keeps your original location. The catalog and reminder service must come from the same build.
+
+
 The installer accepts matching files and refuses a different title or build in the same folder. It does not update an existing installation. Keep the working copy until an upgrade has been verified. Never overwrite another title or delete the settings directory to resolve a conflict.
 
-Use **Reset setup** to clear your configuration. Reminder history remains to prevent repeats. Removal was verified for the isolated test title. A supported in-place upgrade procedure still needs testing. Stopping Adhan and resetting setup leave its files installed.
+Use **Reset setup** to clear your configuration. Reminder history remains to prevent repeats. Removal was verified for the isolated test title. A [controlled reinstall](compatibility/publisher-upgrade.md) preserved settings on a disposable copy. Direct upgrades remain unsupported. Stopping Adhan and resetting setup leave its files installed.

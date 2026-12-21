@@ -1,12 +1,18 @@
 """Check the production page in an isolated Chrome profile without a PS5."""
 from pathlib import Path
+import json
 import re
 import subprocess
 import sys
 import tempfile
 
 page = Path("build/web/index.html").read_text()
-script = Path("tests/dashboard.js").read_text()
+cities = json.loads(Path("data/adhan-cities.json").read_text())
+presets = {r["id"]: {"legacy": r["legacy"], "timezone": r["timezone"],
+                     "name": f"{r['city']}, {r['country']}",
+                     "nameAr": f"{r['city_ar']}، {r['country_ar']}"}
+           for r in cities if "legacy" in r}
+script = "window.fixtureCities = " + json.dumps(presets) + ";\n" + Path("tests/dashboard.js").read_text()
 fixture = Path("build/dashboard-test.html").resolve()
 fixture.write_text(page.replace("</title>", "</title><script>" + script + "</script>"))
 if "--fixture-only" not in sys.argv:

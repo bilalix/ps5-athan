@@ -40,10 +40,21 @@ bool coordinate(const char *text, double limit, double *value) {
 }
 
 
-static bool parse_calculation(char *const *fields, struct settings *candidate) {
+static bool parse_calculation(char *const *fields, struct settings *candidate,
+                              const struct settings *active) {
+    // Word IDs identify saved pre-GeoNames selections. The disk record owns
+    // their coordinates. Never take replacement coordinates from a client.
+    const char *saved_id = fields[0];
+    const char *id = saved_id;
+    for (size_t i = 0; i < sizeof(city_aliases) / sizeof(city_aliases[0]); ++i) {
+        if (strcmp(id, city_aliases[i].legacy) == 0) {
+            id = city_aliases[i].id;
+            break;
+        }
+    }
     size_t city = 0, method = 0;
     const size_t city_count = sizeof(cities) / sizeof(cities[0]);
-    while (city < city_count && strcmp(fields[0], cities[city].id) != 0)
+    while (city < city_count && strcmp(id, cities[city].id) != 0)
         ++city;
     while (method < 3 && strcmp(fields[3], calculation_methods[method]) != 0)
         ++method;
@@ -54,8 +65,15 @@ static bool parse_calculation(char *const *fields, struct settings *candidate) {
         (strcmp(fields[5], "none") != 0 && strcmp(fields[5], "angle") != 0))
         return false;
     if (city < city_count) {
-        candidate->latitude = cities[city].latitude;
-        candidate->longitude = cities[city].longitude;
+        bool legacy = strcmp(id, fields[0]) != 0;
+        if (legacy && active && active->automatic && strcmp(active->city, fields[0]) == 0) {
+            candidate->latitude = active->latitude;
+            candidate->longitude = active->longitude;
+        } else if (!legacy || active) {
+            candidate->latitude = cities[city].latitude;
+            candidate->longitude = cities[city].longitude;
+            saved_id = id;
+        }
         strcpy(candidate->timezone, cities[city].zone);
     }
     else if (strcmp(fields[0], "custom") != 0) {
@@ -66,11 +84,11 @@ static bool parse_calculation(char *const *fields, struct settings *candidate) {
     candidate->angle_adjustment = strcmp(fields[5], "angle") == 0;
     candidate->method = (unsigned)method;
     candidate->asr = (unsigned)(fields[4][0] - '0');
-    strcpy(candidate->city, fields[0]);
+    strcpy(candidate->city, saved_id);
     return true;
 }
 
-bool parse_settings(char *wire, struct settings *out) {
+bool parse_settings(char *wire, struct settings *out, const struct settings *active) {
     enum { MANUAL_FIELDS = 3 + PRAYERS, AUTO_FIELDS = MANUAL_FIELDS + 6 };
     char *fields[AUTO_FIELDS];
     size_t count = 0;
@@ -106,7 +124,7 @@ bool parse_settings(char *wire, struct settings *out) {
     strcpy(candidate.timezone, fields[1]);
     bool automatic = false;
     automatic = count == AUTO_FIELDS;
-    if (automatic && !parse_calculation(fields + MANUAL_FIELDS, &candidate))
+    if (automatic && !parse_calculation(fields + MANUAL_FIELDS, &candidate, active))
         return false;
     for (size_t i = 0; i < PRAYERS; ++i) {
         const char *time = fields[3 + i];
@@ -152,7 +170,7 @@ int settings_load(int dir, struct settings *state) {
     if (used == 0)
         return 0;
     wire[used] = '\0';
-    return parse_settings(wire, state) ? 0 : -1;
+    return parse_settings(wire, state, NULL) ? 0 : -1;
 }
 
 int replace_record(int dir, const char *temporary, const char *target,

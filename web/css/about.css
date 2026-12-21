@@ -1,0 +1,12 @@
+  footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .3rem .9rem; }
+  footer #mode { margin: 0; }
+  #open-about { min-height: 2rem; color: var(--gold); background: transparent; border: 0; padding: .35rem; text-decoration: underline; text-underline-offset: .22em; }
+  #about { position: relative; max-width: 46rem; margin: auto; padding: 1.2rem; }
+  #about h1 { font-size: 1.65rem; }
+  #about h2 { font-size: 1.1rem; color: var(--gold); margin: 0; }
+  #about .panel { margin-top: .9rem; line-height: 1.5; }
+  #about p { margin: .25rem 0 .7rem; }
+  #about p:last-child { margin-bottom: 0; }
+  #about code { font-size: .86em; overflow-wrap: anywhere; direction: ltr; unicode-bidi: isolate; }
+  #about small { display: block; color: var(--secondary); margin-top: .7rem; }
+  html[lang="ar"] #about [lang="en"], html[lang="en"] #about [lang="ar"] { display: none; }

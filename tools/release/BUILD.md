@@ -1,0 +1,7 @@
+# Rebuilding Adhan 0.9.0-beta
+
+Use Ubuntu 24.04 amd64 with Bash, Git, Make, GCC/G++, Python 3.12, binutils, tzdata, apt, dpkg, wget, unzip, tar and standard Unix tools. Extract the tarball on a Linux filesystem. From the extracted directory run `bash tools/release/rebuild.sh`. Compare the displayed installer hash with the one in the release ZIP. No private checkout or console is required.
+
+The script checks SOURCE-SHA256SUMS and works on a fresh copy under build. For an intentional edit, first verify the original archive, then update the corresponding hash in your working copy. Preserve the original notices. The snapshot manifest replaces checkout-only Git checks in the temporary build. The application and dependency sources are not patched. The script runs setup, host tests and package. It does not install anything on the console.
+
+Network access is required for the pinned Ubuntu compiler and Ninja packages, upstream launcher SDK v0.42 toolchain and zlib 1.3.2 host build source. See tools/native-app.lock and tools/llvm-packages.sha256. The SDK and launcher template source revisions are recorded in vendor/REVISIONS. The launcher SDK source is provided for reference alongside the SDK used for the installer and service. The template subset includes the runtime generator and manifests. Unused sample applications and artwork are omitted. Source headers retain their individual terms. Release time zones are generated with zic from the supplied 2026f data and named zone list.

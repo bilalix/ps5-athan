@@ -9,6 +9,7 @@
 <style>
 {{css/themes.css}}
 {{css/styles.css}}
+{{css/about.css}}
 </style>
 <svg class="mihrab-pattern" aria-hidden="true" focusable="false">
   <defs>
@@ -59,7 +60,11 @@
   <form id="settings" class="panel" data-view="edit" hidden>
     <section id="dashboard" hidden>
       <button type="button" id="dash-location">
-        <svg width="18" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+        <svg viewBox="0 0 24 28" fill="currentColor" aria-hidden="true" focusable="false">
+          <!-- Mihrab star cut out of a tapered pin. The city text labels the button. -->
+          <path fill-rule="evenodd" d="M12 1C6 1 2 5.3 2 11c0 6 5.4 11.6 10 16 4.6-4.4 10-10 10-16C22 5.3 18 1 12 1Z
+            M12 4.8 13.8 6.6H16.4V9.2L18.2 11 16.4 12.8V15.4H13.8L12 17.2 10.2 15.4H7.6V12.8L5.8 11 7.6 9.2V6.6H10.2Z"/>
+        </svg>
         <span id="dash-city"></span>
       </button>
       <h2 data-text="Next reminder">Next reminder</h2>
@@ -154,8 +159,29 @@
   </form>
   <footer>
     <p id="mode" data-text="Development preview. Notifications are simulated on this computer.">Development preview. Notifications are simulated on this computer.</p>
+    <button id="open-about" type="button" data-text="About &amp; Licences">About &amp; Licences</button>
   </footer>
 </main>
+<section id="about" hidden aria-labelledby="about-title">
+  <header class="page-heading">
+    <h1 id="about-title" data-text="About &amp; Licences">About &amp; Licences</h1>
+    <button type="button" id="close-about" data-text="Back">Back</button>
+  </header>
+  <div class="panel">
+    <h2><span data-text="Adhan">Adhan</span> · <bdi dir="ltr">{{version}}</bdi></h2>
+    <p lang="en">Offline prayer reminders for PS5. This independent homebrew project is not affiliated with Sony Interactive Entertainment.</p>
+    <p lang="ar">تطبيق مستقل للتذكير بمواقيت الصلاة على جهاز PS5 دون الحاجة إلى الإنترنت. لا يتبع التطبيق لشركة سوني للترفيه التفاعلي.</p>
+    <h2 data-text="Your rights">Your rights</h2>
+    <p lang="en">You may use, share and modify Adhan under the GNU GPL version 3 or later. It comes without warranty, to the extent permitted by law.</p>
+    <p lang="ar">يمكنك استخدام تطبيق الأذان ومشاركته وتعديله بموجب رخصة غنو العمومية (GPL)، الإصدار الثالث أو أي إصدار لاحق. يُقدّم التطبيق دون ضمان في حدود ما يسمح به القانون.</p>
+    <h2 data-text="Credits">Credits</h2>
+    <p lang="en">Cities from GeoNames (CC BY 4.0), filtered and reformatted with added aliases. Arabic labels from Unicode CLDR. Time zones from IANA.</p>
+    <p lang="ar">بيانات المدن من GeoNames برخصة <bdi>CC BY 4.0</bdi>، بعد تصفيتها وتنسيقها وإضافة أسماء بديلة. التسميات العربية من Unicode CLDR والمناطق الزمنية من IANA.</p>
+    <p lang="en">The release ZIP includes the source archive, the full licence in <code>LICENSE</code> and third-party terms in <code>THIRD_PARTY_NOTICES.md</code> and <code>licenses/</code>.</p>
+    <p lang="ar">يتضمّن ملف الإصدار المضغوط أرشيف الشيفرة المصدرية ونص الرخصة الكامل في <code>LICENSE</code> وتراخيص الجهات الأخرى في <code>THIRD_PARTY_NOTICES.md</code> ومجلد <code>licenses/</code>.</p>
+    <small data-text="© 2026 Adhan contributors">© 2026 Adhan contributors</small>
+  </div>
+</section>
 <div id="city-overlay" hidden>
   <section class="panel" id="city-window" role="dialog" aria-modal="true" aria-labelledby="picker-heading">
     <div class="page-heading">
@@ -190,6 +216,7 @@
 {{js/dashboard.js}}
 {{js/search.js}}
 {{js/picker.js}}
+{{js/about.js}}
 {{js/navigation.js}}
 {{js/setup.js}}
 {{js/app.js}}

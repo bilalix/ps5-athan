@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup web generate build package test browser-test preview clean
+.PHONY: release help setup web generate build package test browser-test preview clean
 help:
 	@echo 'make setup    Prepare the pinned toolchain on Ubuntu 24.04 amd64'
 	@echo 'make test     Test the app locally without a console'
@@ -7,6 +7,7 @@ help:
 	@echo 'make preview  Run the browser preview on localhost'
 	@echo 'make build    Build the complete PS5 title and installer'
 	@echo 'make package  Put Adhan.elf and SHA256SUMS in dist/'
+	@echo 'make release  Build and verify local archives without publishing'
 	@echo 'make clean    Remove generated application outputs only'
 setup:
 	bash tools/bootstrap-toolchain.sh
@@ -42,3 +43,6 @@ preview: web
 clean:
 	rm -rf -- build/web build/generated build/service build/title build/installer
 	rm -f -- dist/Adhan.elf dist/SHA256SUMS
+
+release:
+	bash tools/release/prepare.sh

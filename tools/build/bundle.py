@@ -8,6 +8,9 @@ WEB = ROOT / "web"
 
 def bundle(path):
     def include(match):
+        if match[1] == "version":
+            from html import escape
+            return escape((ROOT / "VERSION").read_text().strip())
         asset = (WEB / match[1]).resolve()
         if not asset.is_relative_to(WEB) or asset.suffix not in (".css", ".js", ".json"):
             raise ValueError(f"Invalid page input {asset}")

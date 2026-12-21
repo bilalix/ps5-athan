@@ -59,8 +59,11 @@
     settingsWire = browser.settingsWire === true;
     if (browser.cities && !Object.keys(cities).length) {
       cities = browser.cities;
-      for (const info of Object.values(cities))
+      for (const info of Object.values(cities)) {
         if (info.nameAr) ar[info.name] = info.nameAr;
+        // Old settings still resolve by name, but only GeoNames IDs enter search.
+        if (info.legacy) Object.defineProperty(cities, info.legacy, {value: info});
+      }
       renderEditCities();
       document.querySelector('#automatic-option').hidden = false;
     }

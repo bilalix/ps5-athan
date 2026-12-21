@@ -53,7 +53,7 @@
     if (!terms.length) return Object.entries(cities);
     const aliases = {
       london: 'United Kingdom Britain بريطانيا',
-      birmingham: 'United Kingdom Britain بريطانيا',
+      birmingham: 'United Kingdom Britain بريطانيا برمنغهام',
       edinburgh: 'United Kingdom Britain Scotland بريطانيا اسكتلندا',
       casablanca: 'Casa Dar el Beida الدار البيضاء كازابلانكا المغرب',
       dubai: 'United Arab Emirates دولة الامارات',
@@ -66,7 +66,7 @@
       const labels = [normalizeSearch(info.name.split(',')[0]),
         normalizeSearch((info.nameAr ?? ar[info.name] ?? '').split('،')[0])];
       if (info.keywords) labels.push(...info.keywords.split('|').slice(0, -1));
-      const matchText = normalizeSearch([info.name, info.nameAr, ar[info.name], id, aliases[id], info.keywords, info.name.endsWith(', United Kingdom') ? 'UK Britain' : ''].filter(Boolean).join(' '));
+      const matchText = normalizeSearch([info.name, info.nameAr, ar[info.name], id, aliases[info.legacy ?? id], info.keywords, info.name.endsWith(', United Kingdom') ? 'UK Britain' : ''].filter(Boolean).join(' '));
       let rank;
       if (terms.every(term => matchText.includes(term))) {
         rank = labels.includes(phrase) ? 0 : labels.some(label => label.startsWith(phrase)) ? 1 : 2;

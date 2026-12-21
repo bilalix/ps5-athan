@@ -25,7 +25,7 @@ struct settings {
 
 bool valid_zone(const char *zone);
 bool coordinate(const char *text, double limit, double *value);
-bool parse_settings(char *wire, struct settings *out);
+bool parse_settings(char *wire, struct settings *out, const struct settings *active);
 int settings_load(int dir, struct settings *state);
 int replace_record(int dir, const char *temporary, const char *target,
                           const char *wire, size_t length);
