@@ -29,3 +29,9 @@ Keep PPSA97943, concept, suffix and data paths stable. The [prefix review](TITLE
 ## 2026-12-21 — Retain trusted local network access for the beta
 
 The owner chose to keep the dashboard accessible from the console, computers and phones without extra setup. The [network review](NETWORK_REVIEW.md) records the accepted privacy and control risks. Keep the warning in both README languages. Console-only access and authentication are outside this beta.
+
+## 2026-12-22 — Start the service from Adhan.elf
+
+The owner reported that the success message appeared before ShadowMount registered the tile. Leave installation progress to ShadowMount. On a fresh or byte-identical installation, enter the same service loop used by the standalone service, without launching a browser or requiring a second loader transfer. Suppress both success messages. Keep error, test and scheduled notifications. The local status check distinguishes a repeated launch from a port conflict.
+
+The installer stays resident until stopped. This trades increased memory use for a single user-facing ELF. Verify manager sequencing and console resource use before release. Running the file is still required after reboot, manually or by a manager configured by the user. Do not change disabled sequences or write an Autoload entry. Existing different builds remain protected from overwrite.

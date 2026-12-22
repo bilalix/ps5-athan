@@ -2,7 +2,7 @@
 
 [العربية](#arabic) · [English](#try-it)
 
-**[0.9.0-beta](CHANGELOG.md) · Unreleased**
+**[Download v0.9.1](https://github.com/bilalix/ps5-athan/releases/tag/v0.9.1)**
 
 Adhan is an offline prayer reminder app for homebrew-enabled PS5 consoles. Open Adhan from Media, choose your city and check the five prayer times. While you play, a PS5 notification and a short sound announce each enabled prayer.
 
@@ -25,14 +25,14 @@ make preview
 
 Open http://127.0.0.1:8080/ for a local preview. Notifications are simulated. For a PS5 build, run `make setup` once, then `make package`. The output is `dist/Adhan.elf`. No build target contacts the console.
 
-**Use the PS5 service only on a trusted local network.** Anyone who can reach the page can view the saved location, change settings or stop reminders without a password. Do not expose it to the internet. Start it manually after homebrew setup. Full Adhan audio and automatic startup remain future work.
+**Use the PS5 service only on a trusted local network.** Anyone who can reach the page can view the saved location, change settings or stop reminders without a password. Do not expose it to the internet. After homebrew setup, run the matching Adhan.elf to start reminders silently or open Adhan in Media. Payload Manager Autoload remains optional and unverified on hardware.
 
 <a id="arabic"></a>
 <div dir="rtl" lang="ar">
 
 ## أذان على بلايستيشن 5
 
-**النسخة التجريبية <bdi>0.9.0-beta</bdi> قيد التطوير ولم تُنشر بعد.**
+**[تحميل الإصدار 0.9.1](https://github.com/bilalix/ps5-athan/releases/tag/v0.9.1)**
 
 يذكّرك تطبيق **أذان** بمواقيت الصلوات الخمس بإشعار وصوت قصير أثناء اللعب. يحسب التطبيق المواقيت دون اتصال بالإنترنت، ويمكنك أيضًا ضبطها يدويًا. لا يشغّل التطبيق الأذان كاملًا حاليًا.
 
@@ -43,7 +43,7 @@ Open http://127.0.0.1:8080/ for a local preview. Notifications are simulated. Fo
 3. اختر **اختبار الإشعار** للتأكد من ظهور التنبيه وسماع صوته. اضغط على رمز الجرس بجانب أي صلاة لتفعيل تذكيرها أو إيقافه.
 4. اضغط على الشمس لاختيار المظهر الفاتح، أو على الهلال للعودة إلى المظهر الداكن. يمكنك تغيير اللغة من أعلى الصفحة.
 
-يمكنك إغلاق نافذة المتصفح ومتابعة اللعب. بعد كل إعادة تشغيل للجهاز، شغّل بيئة التطبيقات المنزلية ثم افتح **أذان** من جديد.
+يمكنك إغلاق نافذة المتصفح ومتابعة اللعب. بعد تشغيل بيئة التطبيقات المنزلية، شغّل ملف <bdi>Adhan.elf</bdi> المطابق لبدء التذكيرات دون فتح المتصفح، أو افتح **أذان** من قسم الوسائط.
 
 **استخدم التطبيق على شبكة محلية موثوقة فقط.** يمكن لأي شخص يصل إلى الصفحة الاطّلاع على الموقع المحفوظ وتغيير الإعدادات وإيقاف التذكيرات دون كلمة مرور. لا تُتِح الصفحة عبر الإنترنت.
 

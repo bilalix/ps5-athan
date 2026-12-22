@@ -15,3 +15,7 @@ During active gameplay, the console clock measured 163 seconds ahead of the host
 ## 2026-12-19 — Theme button update
 
 On the same installation, verified the previous six files and backed up the service and records privately. Stopped the running service and replaced only athan-service.elf. Readback matched SHA-256 5e0b5547f127140e227ce213c45b5ca2ccc83cf99f6c93c4b26334f61e46747d. Settings and reminder history were unchanged. The icon checks ran in host Chrome. Reopen the tile to resume reminders and verify both themes on the TV.
+
+## 2026-12-22 — Before manual Autoload testing
+
+On the [reported setup](../compatibility.md), Prospero Manager and ShadowMount Plus identified unmounted Adhan PPSA97943. All six files matched the v0.9.0-beta release rebuild. Backed up the app and both data files privately, stopped the service and removed only that title and registration. One title and six files were removed. A second check confirmed no source folder, registration or running service. Settings and reminder history matched the backup byte for byte. No reboot or v0.9.1 startup was tested.

@@ -40,7 +40,7 @@
       const label = arabic ? 'حول التطبيق والتراخيص' : 'About & Licences';
       check(!page.hidden && document.querySelector('main').hidden && get('about-title').textContent === label &&
         trigger.textContent === label && document.activeElement === get('close-about'), 'open ' + label);
-      check(page.innerText.includes('0.9.0-beta') && page.innerText.includes('THIRD_PARTY_NOTICES.md') &&
+      check(page.innerText.includes('0.9.1') && page.innerText.includes('THIRD_PARTY_NOTICES.md') &&
         page.innerText.includes(arabic ? 'دون ضمان' : 'without warranty') &&
         !page.innerText.includes(arabic ? 'without warranty' : 'دون ضمان'), 'notice ' + label);
       check(document.documentElement.scrollWidth <= innerWidth, 'width ' + label);

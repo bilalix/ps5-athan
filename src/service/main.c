@@ -58,7 +58,53 @@ static void scheduler_tick(void) {
     }
 }
 
-int main(void) {
+/* A busy port is only a successful repeat if the local launcher handshake matches.
+ * The bind is the single-instance gate, before any settings or claim writes. */
+static bool adhan_running(struct sockaddr_in address) {
+    address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    int fd = socket(AF_INET, SOCK_STREAM, 0);
+    if (fd < 0)
+        return false;
+    bool found = false;
+    char request[160], reply[768] = {0};
+    int length = snprintf(request, sizeof(request),
+        "GET /athan-launcher/status HTTP/1.1\r\nHost: 127.0.0.1:%u\r\nConnection: close\r\n\r\n",
+        (unsigned)ntohs(address.sin_port));
+    long long now = milliseconds();
+    if (now < 0 || length <= 0 || (size_t)length >= sizeof(request) ||
+        fcntl(fd, F_SETFL, O_NONBLOCK) < 0)
+        goto done;
+    long long deadline = now + 3000;
+    if (connect(fd, (struct sockaddr *)&address, sizeof(address)) < 0 && errno != EINPROGRESS)
+        goto done;
+    for (int sent = 0; sent < length;) {
+        if (!socket_ready(fd, POLLOUT, deadline))
+            goto done;
+        ssize_t n = send(fd, request + sent, length - sent, MSG_NOSIGNAL);
+        if (n <= 0)
+            goto done;
+        sent += (int)n;
+    }
+    for (size_t used = 0; used < sizeof(reply) - 1 && socket_ready(fd, POLLIN, deadline);) {
+        ssize_t n = recv(fd, reply + used, sizeof(reply) - 1 - used, 0);
+        if (n <= 0 || memchr(reply + used, 0, (size_t)n))
+            break;
+        used += (size_t)n;
+        const char *body = strstr(reply, "\r\n\r\n");
+        if (body && strchr(body + 4, '\n')) {
+            int pid = 0, end = 0;
+            found = strncmp(reply, "HTTP/1.1 200 OK\r\n", 17) == 0 &&
+                sscanf(body + 4, "ATHAN_MEDIA_SERVICE_V3 pid=%9d%n", &pid, &end) == 1 &&
+                pid > 1 && strcmp(body + 4 + end, "\n") == 0;
+            break;
+        }
+    }
+done:
+    close(fd);
+    return found;
+}
+
+int run_reminders(void) {
     struct sockaddr_in address = {.sin_family = AF_INET, .sin_port = htons(ATHAN_HTTP_PORT)};
 #ifdef ATHAN_PS5
     address.sin_len = sizeof(address);
@@ -78,8 +124,13 @@ int main(void) {
     }
     int bound = bind(listener, (struct sockaddr *)&address, sizeof(address));
     if (bound != 0) {
-        printf("ATHAN_HTTP ERROR bind errno=%d\n", errno);
+        int error = errno;
         close(listener);
+        if (error == EADDRINUSE && adhan_running(address)) {
+            puts("ATHAN_HTTP EXISTING");
+            return 0;
+        }
+        printf("ATHAN_HTTP ERROR bind errno=%d\n", error);
         return 1;
     }
     if (listen(listener, 4) != 0) {
@@ -124,9 +175,8 @@ int main(void) {
         close(listener);
         return 1;
     }
-    const char *label = "Adhan is running on port 18080";
-    long long start = milliseconds();
-    if (start < 0 || send_toast(label, "", 5) != 0) {
+    if (milliseconds() < 0) {
+        close(settings_dir);
         close(listener);
         puts("ATHAN_HTTP ERROR startup");
         return 1;
@@ -157,3 +207,10 @@ int main(void) {
     close(settings_dir);
     return 0;
 }
+
+
+#ifndef ADHAN_INSTALLER
+int main(void) {
+    return run_reminders();
+}
+#endif

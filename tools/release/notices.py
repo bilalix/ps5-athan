@@ -5,7 +5,7 @@ import sys
 
 text = Path("THIRD_PARTY_NOTICES.md").read_text()
 text = text[:text.index("## Archived experiments")] + text[text.index("## Media launcher"):]
-text = text.replace("# Third-party inventory", "# Adhan 0.9.0-beta — third-party notices")
+text = text.replace("# Third-party inventory", "# Adhan 0.9.1 — third-party notices")
 text = re.sub(r"^.*(?:elfldr|See the \[redistribution review\]).*\n", "", text, flags=re.M)
 text = re.sub(r"\[([^]]+)\]\(docs/[^)]+\)", r"\1", text)
 text = text.replace("See the asset review. ", "")

@@ -1,4 +1,4 @@
-# Rebuilding Adhan 0.9.0-beta
+# Rebuilding Adhan 0.9.1
 
 Use Ubuntu 24.04 amd64 with Bash, Git, Make, GCC/G++, Python 3.12, binutils, tzdata, apt, dpkg, wget, unzip, tar and standard Unix tools. Extract the tarball on a Linux filesystem. From the extracted directory run `bash tools/release/rebuild.sh`. Compare the displayed installer hash with the one in the release ZIP. No private checkout or console is required.
 

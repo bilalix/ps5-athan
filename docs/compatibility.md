@@ -1,4 +1,5 @@
 # Compatibility
+**0.9.1** — Startup directly from Adhan.elf has host test coverage only. The PS5 results below predate that change. External Autoload, Media registration timing and gameplay still need a console check.
 
 The user confirmed **WebKit Autoloader 0.9.0** as the current version on 2026-12-21. Use this version in the release description. The [experimental baseline](history/compatibility/CONSOLE_SETUP.md) contains the earlier report and records firmware 13.60, kstuff-ng 1.03 and ShadowMount Plus 1.7 beta 12. Individual test sessions did not independently verify the autoloader version. ELF Loader v0.28 was an assumption. No other firmware is certified.
 

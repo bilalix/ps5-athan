@@ -6,7 +6,7 @@ ROOT=$PWD
 source tools/toolchain.lock
 source tools/native-app.lock
 version=$(<VERSION)
-[[ $version == 0.9.0-beta ]]
+[[ $version == 0.9.1 ]]
 name="Adhan-$version-source"
 mkdir -p build dist
 stage=$(mktemp -d "$PWD/build/source-XXXXXX")
@@ -55,5 +55,5 @@ export_tree native-app-template "$NATIVE_TEMPLATE_REV" native-app-template \
     cd "$out"
     find . -path ./build -prune -o -type f ! -name SOURCE-SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > SOURCE-SHA256SUMS
 )
-tar --sort=name --owner=0 --group=0 --numeric-owner --exclude="$name/build" --mtime='2026-12-21 UTC' -C "$stage" -cf - "$name" | gzip -n >"$stage/$name.tar.gz"
+tar --sort=name --owner=0 --group=0 --numeric-owner --exclude="$name/build" --mtime='2026-12-22 UTC' -C "$stage" -cf - "$name" | gzip -n >"$stage/$name.tar.gz"
 mv "$stage/$name.tar.gz" dist/

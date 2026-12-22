@@ -1,13 +1,13 @@
-# Adhan 0.9.0-beta
+# Adhan 0.9.1
 
 Prayer reminders for homebrew-enabled PS5 consoles. This beta uses PS5 notifications with a short sound. Check calculated times against your local timetable.
 
 ## Install
 
 1. Extract the ZIP. Verify the files with `sha256sum -c SHA256SUMS` from this folder on Linux.
-2. After your usual homebrew setup, with ShadowMount Plus and ELF Loader running, run **Adhan.elf** once through your payload manager. Wait for the title scan.
+2. After your usual homebrew setup, with ShadowMount Plus and ELF Loader running, run **Adhan.elf** once through your payload manager. Adhan starts the service silently. Wait for the title scan before opening Media.
 3. Open **Adhan** in Media, choose your city, check the times and select **Start reminders**. Try **Test notification**.
-4. After restarting the console, repeat your normal homebrew setup and open Adhan again. Closing the page leaves reminders running. To stop them, go to **Change settings → Advanced settings → Stop Adhan**.
+4. After homebrew starts, run the matching Adhan.elf again or open Adhan from Media. If your manager runs this ELF through Autoload, it starts the service without opening the browser. Adhan does not change your Autoload settings. Closing the page leaves reminders running. To stop them, go to **Change settings → Advanced settings → Stop Adhan**.
 
 **Use a trusted local network only.** The dashboard is also available on port 18080 over unencrypted HTTP. Anyone who can reach it can see the saved location, change settings or stop reminders without a password. Do not expose it to the internet.
 
@@ -18,7 +18,7 @@ Prayer reminders for homebrew-enabled PS5 consoles. This beta uses PS5 notificat
 1. فك ضغط الملف وتحقّق من سلامة الملفات باستخدام SHA256SUMS.
 2. بعد تشغيل بيئة الهومبرو وتفعيل ShadowMount Plus وELF Loader، شغّل Adhan.elf مرة واحدة من مدير الحمولات.
 3. افتح تطبيق الأذان من قسم الوسائط، واختر مدينتك وراجع المواقيت مع التقويم المحلي، ثم ابدأ التذكيرات وجرّب الإشعار.
-4. بعد إعادة تشغيل الجهاز، شغّل بيئة الهومبرو وافتح التطبيق مجددًا. إغلاق الصفحة لا يوقف التذكيرات. يمكنك إيقافها من الإعدادات المتقدمة.
+4. بعد تشغيل بيئة الهومبرو، شغّل Adhan.elf مجددًا أو افتح التطبيق من قسم الوسائط. إذا أضفت الملف إلى قائمة التشغيل التلقائي، تبدأ الخدمة دون فتح المتصفح. إغلاق الصفحة لا يوقف التذكيرات. يمكنك إيقافها من الإعدادات المتقدمة.
 
 استخدم شبكة محلية موثوقة فقط. الاتصال غير مشفّر. يمكن لمن يصل إلى الصفحة على المنفذ 18080 الاطّلاع على الموقع المحفوظ وتغيير الإعدادات وإيقاف التذكيرات دون كلمة مرور. لا تُتِح الصفحة عبر الإنترنت.
 
@@ -32,4 +32,4 @@ Prayer reminders for homebrew-enabled PS5 consoles. This beta uses PS5 notificat
 
 Select **About & Licences** at the bottom of the dashboard for the offline summary. The full terms and credits are included in this download. Adhan is independent homebrew with no affiliation to Sony Interactive Entertainment.
 
-Adhan’s original software is licensed under GNU GPL version 3 or later, without warranty to the extent permitted by law. See LICENSE and THIRD_PARTY_NOTICES.md. Extract Adhan-0.9.0-beta-source.tar.gz and read BUILD.md to rebuild or modify it.
+Adhan’s original software is licensed under GNU GPL version 3 or later, without warranty to the extent permitted by law. See LICENSE and THIRD_PARTY_NOTICES.md. Extract Adhan-0.9.1-source.tar.gz and read BUILD.md to rebuild or modify it.

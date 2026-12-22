@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 import select
+import socket
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -155,7 +156,8 @@ class NativeTests(unittest.TestCase):
             reset = self.api("config/reset", "POST", **{"X-Adhan-Revision": str(state["revision"])})
             self.assertFalse(reset["timezone"])
 
-    def test_install_repeat_and_collision(self):
+    def build_installer(self, port):
+        self.port = port
         source = self.home / "fixture"
         files = ["eboot.bin", "athan-service.elf", "cities.tsv", "sce_module/libc.prx",
                  "sce_sys/icon0.png", "sce_sys/param.json"]
@@ -166,14 +168,67 @@ class NativeTests(unittest.TestCase):
         asm = self.home / "files.S"
         run(sys.executable, "tools/build/embed.py", asm, source)
         installer = self.home / "installer"
-        run(*CC, f'-DADHAN_HOME="{self.home}"', "src/installer/main.c",
-            "tests/native/notification.c", asm, "-o", installer)
-        run(installer)
+        run(*CC, f'-DADHAN_HOME="{self.home}"', '-DADHAN_INSTALLER',
+            f'-DATHAN_HTTP_PORT={port}', '-DADHAN_SETTINGS_PATH="records"',
+            '-DADHAN_CITY_PATH="cities.tsv"', *CORE, 'src/service/main.c', 'src/service/http.c',
+            "src/installer/main.c", "tests/native/notification.c", asm, "-lm", "-o", installer)
+        self.installer = installer
+        self.files = files
+
+    def install_once(self, status):
+        result = subprocess.run([self.installer], cwd=self.home, timeout=6, capture_output=True, text=True)
+        self.assertEqual(result.returncode, status, result.stdout)
+        self.assertEqual(result.stderr.count("TOAST "), status, result.stderr)
+        return result
+
+    @contextmanager
+    def installed_service(self):
+        with subprocess.Popen([self.installer], cwd=self.home, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, text=True) as proc:
+            try:
+                self.assertTrue(select.select([proc.stdout], [], [], 5)[0])
+                # The service closes the loader streams once ready.
+                self.assertIn("ATHAN_HTTP READY", proc.stdout.read())
+                self.assertEqual(proc.stderr.read(), "")
+                yield proc
+                self.api("service/stop", "POST")
+                self.assertEqual(proc.wait(timeout=4), 0)
+            finally:
+                if proc.poll() is None:
+                    proc.terminate()
+
+    def test_install_repeat_and_collision(self):
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            self.build_installer(sock.getsockname()[1])
         target = self.home / "PPSA97943"
-        for name in files:
-            self.assertEqual((target / name).read_bytes(), name.encode())
-        run(installer)
+        with self.installed_service() as proc:
+            for name in self.files:
+                self.assertEqual((target / name).read_bytes(), name.encode())
+            self.assertEqual(self.api("config")["revision"], 0)
+            wire = {"X-Adhan-Settings": "0|UTC|31||||||g2653941|0|0|mwl|1|angle"}
+            state = self.api("config", "PUT", **wire)
+            self.assertIn("ATHAN_HTTP EXISTING", self.install_once(0).stdout)
+            self.assertIsNone(proc.poll())
+            self.assertEqual(self.api("config")["revision"], state["revision"])
+        with self.installed_service():
+            self.assertEqual(self.api("config")["calculation"], state["calculation"])
+            self.assertTrue(self.api("config")["next"])
         existing = target / "eboot.bin"
         existing.write_bytes(b"other")
-        self.assertEqual(subprocess.run([installer], timeout=5).returncode, 1)
+        self.assertIn("folder already in use", self.install_once(1).stderr)
         self.assertEqual(existing.read_bytes(), b"other")
+
+    def test_installer_rejects_unrelated_listener(self):
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            sock.listen()
+            self.build_installer(sock.getsockname()[1])
+            self.assertIn("could not start", self.install_once(1).stderr)
+            self.assertFalse((self.home / "records").exists())
+
+    def test_installer_reports_storage_error(self):
+        self.build_installer(0)
+        (self.home / "records").write_text("conflict")
+        self.assertIn("could not start", self.install_once(1).stderr)
+        self.assertEqual((self.home / "records").read_text(), "conflict")

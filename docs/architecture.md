@@ -1,6 +1,6 @@
 # Application architecture
 
-Adhan.elf installs six files. The Media launcher starts the service through the existing loopback loader or reuses the running instance. It then opens the console browser and hands focus back to the shell. The service owns scheduling and storage independently of that window.
+Adhan.elf installs or verifies six files, then runs the service loop directly in the same process. It closes the loader streams after startup. A second invocation checks the local Adhan status response on a busy port and exits silently only for a matching service. The listener is acquired before settings or history writes. The Media launcher starts the service through the existing loopback loader or reuses the running instance. It then opens the console browser and hands focus back to the shell. The service owns scheduling and storage independently of that window.
 
 | Directory | Responsibility |
 | --- | --- |

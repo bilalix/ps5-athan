@@ -8,6 +8,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include "../platform/ps5/notifications.h"
+#include "../service/http.h"
 
 #ifndef ADHAN_HOME
 #define ADHAN_HOME "/data/homebrew"
@@ -132,12 +133,16 @@ static int install_title(void) {
 
 int main(void) {
     int result = install_title();
-    const char *label = result == 0 ? "Adhan files are ready. Check Media." :
-        result == 1 ? "Adhan files are already present. Check Media." :
-        result == -2 ? "Adhan setup stopped: title folder already in use." :
-        "Adhan setup failed. Check the installer result.";
     printf("ADHAN_INSTALL result=%d\n", result);
     fflush(stdout);
-    (void)send_toast(label, "", 7);
-    return result < 0 ? 1 : 0;
+    if (result < 0) {
+        (void)send_toast(result == -2 ? "Adhan setup stopped: title folder already in use." :
+                         "Adhan setup failed. Check the installer result.", "", 7);
+        return 1;
+    }
+    if (run_reminders() != 0) {
+        (void)send_toast("Adhan could not start reminders. Check storage and the service port.", "", 7);
+        return 1;
+    }
+    return 0;
 }

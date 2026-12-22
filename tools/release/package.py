@@ -1,4 +1,4 @@
-"""Assemble the private beta only when a fresh source build matches the installer."""
+"""Assemble the release only when a fresh source build matches the installer."""
 from hashlib import sha256
 from pathlib import Path, PurePosixPath
 import json
@@ -9,7 +9,7 @@ import tempfile
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 version = Path("VERSION").read_text().strip()
-if version != "0.9.0-beta":
+if version != "0.9.1":
     raise ValueError("Review release inputs before changing version")
 name = "Adhan-" + version
 dist = Path("dist")
@@ -61,7 +61,7 @@ with tempfile.TemporaryDirectory(dir=dist) as temp:
     candidate = Path(temp) / target.name
     with ZipFile(candidate, "w") as archive:
         for path, data in sorted(files.items()):
-            entry = ZipInfo(name + "/" + path, (2026, 12, 21, 0, 0, 0))
+            entry = ZipInfo(name + "/" + path, (2026, 12, 22, 0, 0, 0))
             entry.external_attr = 0o100644 << 16
             archive.writestr(entry, data, compress_type=ZIP_DEFLATED)
     with ZipFile(candidate) as archive:

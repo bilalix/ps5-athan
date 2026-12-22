@@ -12,11 +12,11 @@ Adhan’s original software uses [GPL-3.0-or-later](LICENSE). Third-party code a
 
 See the [redistribution review](docs/REDISTRIBUTION.md) for the current release blockers and private source package.
 
-## Adhan changes and licence — 2026-12-21
+## Adhan changes and licence — 2026-12-22
 
 Copyright © 2026 Adhan contributors. Adhan’s original software is distributed under GNU GPL version 3 or later, without warranty to the extent permitted by law. See [LICENSE](LICENSE) for the conditions for modifying and redistributing it.
 
-For the 0.9.0-beta snapshot dated 2026-12-21, Adhan contributors adapted the native template’s sce_sys/param.json as assets/param.json for the Adhan title, Media category, badge, creation date and identifiers, removed the sample game intent and supplied an original mosque icon. Adhan uses its own launcher entry point, reminder service, web interface and installer. The native template’s self-update example informed the launcher’s loopback protocol and socket layout. The selected upstream sources in vendor are unmodified. The source rebuild script adapts Git checks and build provenance in a temporary copy of Adhan’s build scripts.
+For the 0.9.1 snapshot dated 2026-12-22, Adhan contributors adapted the native template’s sce_sys/param.json as assets/param.json for the Adhan title, Media category, badge, creation date and identifiers, removed the sample game intent and supplied an original mosque icon. Adhan uses its own launcher entry point, reminder service, web interface and installer. The native template’s self-update example informed the launcher’s loopback protocol and socket layout. The selected upstream sources in vendor are unmodified. The source rebuild script adapts Git checks and build provenance in a temporary copy of Adhan’s build scripts.
 
 ## Target header acknowledgements
 

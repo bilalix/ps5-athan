@@ -21,10 +21,9 @@ def dependencies(compiler, flags, sources):
 
 cc = sdk / 'bin/prospero-clang'
 for directory in ['installer', 'service']:
-    flags = ['-std=c11', '-D_POSIX_C_SOURCE=200809L', '-O2']
+    flags = ['-std=c11', '-D_POSIX_C_SOURCE=200809L', '-O1', '-D__BSD_VISIBLE=1', '-DATHAN_PS5', '-Ibuild/web', '-Ibuild/generated']
     sources = list(Path('src/installer').glob('*.c'))
     if directory == 'service':
-        flags += ['-O1', '-D__BSD_VISIBLE=1', '-DATHAN_PS5', '-Ibuild/web', '-Ibuild/generated']
         sources = [p for d in ('service', 'prayer', 'location') for p in (Path('src') / d).glob('*.c')]
     dependencies(cc, flags, sources)
 sdk_source = Path('.local/src/sdk')

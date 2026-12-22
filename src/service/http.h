@@ -13,3 +13,6 @@ extern const char *scheduler_status;
 long long milliseconds(void);
 bool socket_ready(int fd, short events, long long deadline);
 bool handle_client(int fd);
+
+/* Runs until Stop Adhan, or returns immediately when Adhan already owns the port. */
+int run_reminders(void);

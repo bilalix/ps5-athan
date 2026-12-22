@@ -14,6 +14,19 @@ git -C "$TEMPLATE" diff --quiet HEAD --
 export PATH="$LLVM_BIN:$ROOT/.local/native-host/usr/bin:$PATH"
 export CXX="$LLVM_BIN/clang++" PS5_CLANG="$LLVM_BIN/clang"
 export USE_CCACHE=0 BUILD_JOBS=2
+# The upstream fossils endpoint sometimes responds with HTML. Use the same
+# pinned source archive from the zlib project's GitHub release instead.
+zlib_dir="$TEMPLATE/.deps/native/zlib"
+zlib_file="$zlib_dir/zlib-1.3.2.tar.gz"
+if ! printf '%s  %s\n' "$NATIVE_ZLIB_SHA256" "$zlib_file" | sha256sum --check --status; then
+    mkdir -p "$zlib_dir"
+    download=$(mktemp "$zlib_dir/adhan-zlib-XXXXXX")
+    trap 'rm -f -- "$download"' EXIT
+    wget -q --timeout=30 --tries=2 https://github.com/madler/zlib/releases/download/v1.3.2/zlib-1.3.2.tar.gz -O "$download"
+    printf '%s  %s\n' "$NATIVE_ZLIB_SHA256" "$download" | sha256sum --check --strict
+    mv "$download" "$zlib_file"
+    trap - EXIT
+fi
 mkdir -p "$OUT"
 STAGE="$TEMPLATE/adhan_inputs"
 mkdir -p "$STAGE/src" "$STAGE/sce_sys"

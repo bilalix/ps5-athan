@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.9.0-beta — Unreleased
+## 0.9.1 — 2026-12-22
+
+- Start reminders when Adhan.elf installs or verifies a matching title. Repeat runs leave a running service alone.
+- Suppress Adhan startup confirmations. Keep errors, test notifications and scheduled reminders. ShadowMount controls its own messages.
+- Existing beta installations remain protected from overwrite.
+
+## 0.9.0-beta — 2026-12-21
 
 - Show About & Licences in Arabic and English. Include the dated template change notice and SDK header acknowledgements in the downloads.
 - Keep password-free access from phones and computers on a trusted local network. Anyone who can reach the dashboard can view the saved location, change settings or stop reminders.

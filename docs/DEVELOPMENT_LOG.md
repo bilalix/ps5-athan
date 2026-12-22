@@ -157,3 +157,27 @@ Recorded the [private review](VISIBILITY_REVIEW.md) and updated STATUS.md. Verif
 ## 2026-12-21 — Prepare the private beta review branch
 
 Prepared the release-preparation changes for a draft PR targeting main. Updated STATUS.md with the review checkpoint. All 22 host tests passed. The first Windows Chrome adapter run returned no result. The direct fixture and a repeat of make browser-test passed. Both local release archive checksums passed. Keep the experimental branch intact. Wait for the owner’s Actions confirmation before merging or releasing. Use WebKit Autoloader 0.9.0 in the eventual release notes.
+
+## 2026-12-21 — Publish the first public beta
+
+After owner approval, made bilalix/ps5-athan public and published the existing draft as [v0.9.0-beta](https://github.com/bilalix/ps5-athan/releases/tag/v0.9.0-beta). Updated STATUS.md locally. The installed CLI lacked the visibility confirmation flag and draft lookup by tag failed after the visibility change. Used the GitHub API and verified release ID to complete publication. Verified the tag points to merged commit 645f580, anonymous release access, all three public files against the draft downloads and both archive checksums. No catalog submission or platform approval. Next monitor beta feedback.
+
+## 2026-12-21 — Remove the previous installation for manual testing
+
+The user reported that the Media tile returned after deletion. ShadowMount still had the complete older Adhan title. Verified all six hashes and the exact title path, privately backed up app and records, stopped the service and removed only PPSA97943 and its registration. Two checks showed the source folder absent, registration absent, listener closed and both saved records byte-identical. No reboot test or Autoload changes. The published installer exits after checking or installing files. The launcher starts the service. Next the owner will install manually.
+
+## 2026-12-22 — Silent install and service startup for 0.9.1
+
+The owner requested error-only startup feedback and service startup from the single installer on main. Initial switch was blocked by local documentation edits. Fast-forwarded the local main reference to the already merged remote revision and preserved the edits. Updated installer and service entry points, build scripts, host fixtures, release metadata, dashboard version checks and English and Arabic guidance. The installer verifies the six title files then runs the service directly. A matching existing service is recognized via loopback. Older or conflicting title files remain protected. No changes to the console or manager settings.
+
+All 24 host tests passed. Browser checks passed with the Windows Chrome adapter. A disposable host check with a synthetic due reminder confirmed the notification stub was called, repeat launch reused the service and restart skipped the claimed reminder. make package succeeded. The first release rebuild rejected an HTML response from the zlib source endpoint. Switched to the upstream GitHub release with the identical pinned digest. make release then reproduced the installer and both archive checksums passed. Documentation links and whitespace checks passed. No push or publication.
+
+Next verify the larger resident ELF and manager sequencing with a separate PS5 installation. Check the first run, repeated launch, saved schedule during gameplay and normal Media access. The published beta is unchanged.
+
+## 2026-12-22 — Prepare for owner-run Autoload test
+
+Removed the published beta at the owner's request after a private backup. Recorded checks in compatibility/cleanup.md and STATUS.md. Verified all six installed files before removal, then confirmed the registration and files were gone and both data records were unchanged twice. Local 0.9.1 ELF and archive checksums passed. No Autoload edits or new installation. Next, the owner will test startup before opening Adhan in Media.
+
+## 2026-12-22 — Public 0.9.1 release preparation
+
+Owner requested a main push and release. Updated README, changelog and status for 0.9.1. All 24 tests and link checks passed. A standalone make package differed from the archived ELF. Repeating with tools/release/zones.sh as used by the release target produced an exact match. Regenerated source and both archive checksums matched the prior clean rebuild. PS5 Autoload remains unverified. Next check GitHub CI and release assets, then collect owner feedback on startup.
